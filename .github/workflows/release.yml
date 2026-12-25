@@ -1,0 +1,47 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  linux:
+    if: ${{ !github.event.repository.private }}
+    uses: ./.github/workflows/build-linux.yml
+  windows:
+    if: ${{ !github.event.repository.private }}
+    uses: ./.github/workflows/build-windows.yml
+  patch-tool:
+    if: ${{ !github.event.repository.private }}
+    uses: ./.github/workflows/patch-tool.yml
+  publish:
+    if: ${{ !github.event.repository.private }}
+    needs: [linux, windows, patch-tool]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Website and patch builder zips, checksums
+        run: |
+          sed -i 's/\r*$/\r/' web/*.bat
+          (cd web && zip -qr ../dist/amdwow-website.zip .)
+          sed -i 's/\r*$/\r/' client/build-patch.bat
+          (cd client && zip -qr ../dist/amdwow-patch-builder.zip . -x 'addon/*')
+          (cd client/addon && zip -qr ../../dist/amdwow-addon.zip .)
+          (cd dist && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            dist/amdwow-linux-x64.tar.gz
+            dist/amdwow-windows-x64.zip
+            dist/amdwow-website.zip
+            dist/amdwow-patch.exe
+            dist/amdwow-patch-builder.zip
+            dist/amdwow-addon.zip
+            dist/SHA256SUMS

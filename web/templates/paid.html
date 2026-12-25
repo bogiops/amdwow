@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_vipname.html" import vipname with context %}
+{% block content %}
+<h1 class="title" style="color:#00FF00">Thank you for playing AMDWoW!</h1>
+<p class="note">Order #{{ order_id }}</p>
+<div class="panel dark">
+  <h4>How to get {{ vipname(level) }} on {{ ch.name }}</h4>
+  <ol>
+    <li><b class="white">Close the game</b> (or log out to the character screen).</li>
+    <li>Log in with <b class="white">{{ ch.name }}</b>. Your VIP turns on at login.</li>
+    <li>Open the <b class="white">Gem</b> and click <b class="red">[Get items online]</b>. The VIP{{ level }} package comes by mail.</li>
+  </ol>
+  {% if exact %}<p class="light">Only {{ ch.name }} can get this package. Once {{ ch.name }} has logged in, your whole account has the VIP status.</p>{% else %}<p class="light">Log in with {{ ch.name }} first: the VIP goes to the first character of your account that logs in.</p>{% endif %}
+  <p style="text-align:center"><a class="btn" href="{{ url_for('account') }}">My account</a></p>
+</div>
+{% endblock %}

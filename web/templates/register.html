@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title" style="color:#F7D98D;font-weight:700">Account Management For Realm 3.3.5a</h1>
+<h2 class="sub">Create Account</h2>
+<div class="panel">
+  <h4>About AMDWoW</h4>
+  <ul><li>A WOTLK 3.3.5a fun server with 5000% Attributes, VIP and City Battle.</li>
+      <li>One account can have characters on both factions.</li></ul>
+  <h4>Account Safety</h4>
+  <ul><li>Use letters and numbers in your password.</li>
+      <li>Never give your account details to anyone. We will never ask for your password.</li></ul>
+  <h4>Connection Game</h4>
+  <ul><li>Realmlist: <b style="color:#008800">set realmlist {{ realmlist }}</b></li></ul>
+</div>
+<div class="panel">
+<form method="post" class="form" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="text" name="website" class="hp" tabindex="-1" aria-hidden="true">
+  <label for="a">Account:</label><input id="a" type="text" name="account" maxlength="16" value="{{ form.account or '' }}" required>
+  <span class="hint">3-16 letters or numbers. This is the name you log in to the game with.</span>
+  <label for="p">Password:</label><input id="p" type="password" name="password" maxlength="16" required>
+  <label for="p2">Re-Enter:</label><input id="p2" type="password" name="password2" maxlength="16" required>
+  <span class="hint">4-16 characters. The game client only uses the first 16.</span>
+  <label for="e">Email:</label><input id="e" type="email" name="email" maxlength="200" value="{{ form.email or '' }}">
+  <span class="hint">Optional. Used only if you need help with your account.</span>
+  <label for="v">Verify Code: <b style="color:#222">{{ captcha }} =</b></label><input id="v" type="text" name="verify" maxlength="3" style="max-width:70px" required>
+  <div class="full"><button class="btn-orange" type="submit">Register Now</button></div>
+</form>
+<p style="font-size:12px"><b style="color:#8b0000">IMPORTANT:</b> already have an account? <a href="{{ url_for('login') }}" style="color:#c0392b">Log in here</a>.</p>
+</div>
+{% endblock %}

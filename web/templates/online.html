@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">Who's Online</h1>
+<p class="note">{{ status.players }} players and {{ status.bots }} playerbots online</p>
+<div class="scroll">
+<table class="list">
+  <tr><th>Name</th><th>Level</th><th>Race</th><th>Class</th><th></th></tr>
+  {% for r in rows %}
+  <tr><td class="{{ 'horde' if r.horde else 'alliance' }}"><b>{{ r.name }}</b></td><td>{{ r.level }}</td><td>{{ r.race_name }}</td><td>{{ r.class_name }}</td><td>{% if r.bot %}<span class="muted">bot</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5">Nobody is online.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+<Bindings>
+    <Binding name="AMDTOOLS_TOGGLE" header="AMDTOOLS">AMDTools_Toggle()</Binding>
+    <Binding name="AMDTOOLS_ODD">AMDTools_Odd()</Binding>
+</Bindings>

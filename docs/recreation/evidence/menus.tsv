@@ -1,0 +1,152 @@
+menu	option	icon	text	goes_to_menu
+900000	0	2	Server update news 17/9/2011	900005
+900000	1	2	Main City Transfer	900001
+900000	2	8	Drop New Items instance and Gmland	900002
+900000	3	0	Instance Teleport	900004
+900000	4	0	My bank	0
+900000	5	0	Int'l auction function	0
+900000	6	0	Get online WP.point	0
+900000	7	7	My custom properties	0
+900000	8	3	Weapon skill training	0
+900000	9	3	Trade skill training	900006
+900000	10	3	warrior skill training	0
+900000	11	3	Paladin skill training	0
+900000	12	3	hunter skill training	0
+900000	13	3	rogue skill training	0
+900000	14	3	Priest skill training	0
+900000	15	3	DeathKnight skill training	0
+900000	16	3	Shaman skill training	0
+900000	17	3	Mage skill training	0
+900000	18	3	Warlock skill training	0
+900000	19	3	Druid skill training	0
+900000	20	0	Learn Mount Skill Add Your Skill to Max	0
+900000	21	0	Reset your talent	0
+900000	22	0	[score battlefield]	0
+900000	23	8	[Rank] Hole server killing rank	0
+900000	24	4	Ancinet imperial weapon (Endurance+50000 glows)	0
+900001	0	2	- Union Stormwind	0
+900001	1	2	- Union Ironforge	0
+900001	2	2	- Union Darnassus	0
+900001	3	2	- Union Exodar	0
+900001	4	0	+ Horde Orgrimmar	0
+900001	5	0	+ Horde Thunder Bluff	0
+900001	6	0	+ Horde Undercity	0
+900001	7	0	+ Horde Silvermoon	0
+900001	8	2	Neutral Ratchet	0
+900001	9	2	Neutral Gadgetzan	0
+900001	10	2	Neutral Everlook	0
+900001	11	2	Neutral Silithus	0
+900001	12	2	Neutral Eastern Plaguelands	0
+900001	13	2	Neutral Shattrath City	0
+900001	14	0	* Neutral Forlorn woods	0
+900001	15	0	Back to last page	900000
+900002	0	0	Neutral Zone(shopping mall)	0
+900002	1	0	Neutra Arena (70-80Level Low,Get T7 ,T8 ,Extreme and Gold)	0
+900002	2	0	Sky Instance(Get VIP4 Jewelry)	0
+900002	3	8	5V5PVPArea Hight DROP($$$$,S6,Score plate[5]~[50])	0
+900002	4	4	Durndholde Keep(Old vip1 gears,Weapon,mantle,jewelery)	0
+900002	5	6	GM Island	0
+900002	6	8	CityBattle Join Earn Honner	900003
+900002	7	8	New T10 Drop PVP AREA	0
+900002	8	8	Vault of Archavon Entrance	0
+900002	9	8	The Dragon wastes(VIP4 Jewelry Cloak Upgrade)	0
+900002	10	8	New rare drops from New instance (Dragon's Den)	0
+900002	11	0	Back to last page	900000
+900003	0	2	Teleport to [CityBattle]	0
+900003	1	2	Description	900018
+900003	2	0	========================================	0
+900003	3	2	Started	0
+900003	4	2	Alliance players awards: Loot(+5.000000%),Money(+1000),Arena(+50),Honor(+100)	0
+900003	5	2	Horde players punished: Loot(-0.000000%),Money(-1000),Arena(-10),Honor(-100).	0
+900003	6	2	Horde players awards: Loot(+5.000000%),Money(+1000),Arena(+50),Honor(+100)	0
+900003	7	2	Alliance players punished: Loot(-0.000000%),Money(-1000),Arena(-10),Honor(-100).	0
+900003	8	0	========================================	0
+900003	9	0	Back to last page	900002
+900004	0	2	Main City Transfer	900001
+900004	1	2	[primary instances Transfer]	900008
+900004	2	2	[Intermediate instances Transfer]	900009
+900004	3	2	[Group instances Transfer]	900010
+900004	4	2	[Outland instances Transfer]	900011
+900004	5	2	[New instances Transfer]	900012
+900004	6	2	[Northrend Instances Teleport 1]	900013
+900004	7	2	[Northrend Instances Teleport 2]	900014
+900004	8	2	[Special instances]	900015
+900005	0	0	Back to last page	900000
+900006	0	0	- [trade skill] mining	0
+900006	1	0	- [trade skill] forge	0
+900006	2	0	- [trade skill] progect	0
+900006	3	0	- [trade skill] peeling	0
+900006	4	0	- [trade skill] leatherworking	0
+900006	5	0	- [trade skill] herb	0
+900006	6	0	- [trade skill] gold metallurgy	0
+900006	7	0	- [trade skill] Enchanting	0
+900006	8	0	- [trade skill] tailor	0
+900006	9	0	- [trade skill] jewe	0
+900006	10	0	- [trade skill] Scribe	0
+900006	11	0	- [Life Skill] cooking	0
+900006	12	0	- [Life Skill] fishing	0
+900006	13	0	- [Life Skill] First aid	0
+900007	0	0	Your skill is full!	0
+900008	0	0	-[14] RagefireChasm	0
+900008	1	0	-[19] DeadMines	0
+900008	2	0	-[22] WailingCaverns	0
+900008	3	0	-[24] Shadowfang Keep	0
+900008	4	0	-[26] Blackfathom Deep	0
+900008	5	0	-[27] stormwind Quod	0
+900008	6	0	-[31] Razorfen Kraul	0
+900008	7	0	-[33] Gnomeregan	0
+900008	8	0	-[40] Scarlet Monastery	0
+900008	9	0	-[42] Razorfen Downs	0
+900008	10	0	-[45] Uldaman	0
+900009	0	0	-[46] Zul'Farrak	0
+900009	1	0	-[48] Maraudon	0
+900009	2	0	-[52] Sunken Temple	0
+900009	3	0	-[56] Blackrock Depths	0
+900009	4	0	-[58] Dire Maul	0
+900009	5	0	-[59] Blackrock Spire	0
+900009	6	0	-[60] Scholomance	0
+900009	7	0	-[60] Stratholme	0
+900010	0	0	-[60] Molten Core	0
+900010	1	0	-[60] Blackwing Lair	0
+900010	2	0	-[60] Zul'Gurub	0
+900010	3	0	-[60] Ruins of Ahn'Qiraj	0
+900010	4	0	-[60] Temple of Ahn'Qiraj	0
+900011	0	0	-[62] Hellfire Citadel	0
+900011	1	0	-[64] Coilfang Reservoir	0
+900011	2	0	-[66] Auchindoun	0
+900011	3	0	-[68] Caverns of Time	0
+900011	4	0	-[70] Tempest Keep	0
+900011	5	0	-[70] Karazhan	0
+900011	6	0	-[70] Gruul's Lair	0
+900011	7	0	-[70] Zul'Aman	0
+900011	8	0	-[70] Black Temple	0
+900011	9	0	-[70] Magisters' Terrace	0
+900011	10	0	-[70] Sunwell Plateau	0
+900012	0	0	-[New] Trial of the Crusader	0
+900012	1	0	-[New] Onyxia's Lair	0
+900012	2	0	-[New] Ruby Sanctum	0
+900012	3	0	-[New] Vault of Archavon	0
+900013	0	0	-[70] Utgarde Keep	0
+900013	1	0	-[71] The Nexus	0
+900013	2	0	-[72] Azjol-Nerub	0
+900013	3	0	-[73] Ahn'kahet	0
+900013	4	0	-[74] Drak'Tharon Keep	0
+900013	5	0	-[75] Violet Hold	0
+900013	6	0	-[76] Gundrak	0
+900013	7	0	-[77] Halls of Stone	0
+900013	8	0	-[80] Halls of Lightning	0
+900013	9	0	-[80] Oculus	0
+900013	10	0	-[80] Utgarde Pinnacle	0
+900013	11	0	-[80] Culling of Stratholme	0
+900013	12	0	-[80] Trial of the Champion	0
+900013	13	0	-[80] Frozen Halls	0
+900014	0	0	-[New] Naxxx	0
+900014	1	0	-[New] The Dragon Wastes	0
+900014	2	0	 [New] Ulduar	0
+900014	3	0	New Icecrown Citedal	0
+900015	0	0	GMLAND(Free Items)	0
+900015	1	0	-[S] Netherwing ledge	0
+900015	2	0	Sky Instance(Medium)	0
+900016	0	0	failure draw!need%u Second!	0
+900017	0	0	success draw!get%u WP.point!	0
+900018	0	0	Back to last page	900003

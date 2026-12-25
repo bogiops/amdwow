@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="intro">Welcome back to <b class="white">AMDWoW</b>, the WOTLK 3.3.5a fun server with
+<span class="green">5000%</span> Attributes, VIP, City Battle and giant WOW HELPER. Rebuilt as a tribute to the old amdwow.com.<br>
+<span style="font-size:12px">Use client <span class="peach">3.3.5a (12340)</span>. <span class="red">Build our patch and start the game with WOW.EXE!</span></span></p>
+
+<p style="text-align:center" id="connect"><img src="{{ url_for('static', filename='images/connect2.jpg') }}" width="314" height="65" alt="How To Connect Guide"></p>
+
+<div class="cols">
+  <div class="col">
+    <div class="coltitle"><b>AMDWoW 3.3.5a</b><small>Support wotlk wow client 3.3.5a</small></div>
+    <div class="step">1. <a href="{{ url_for('register') }}" style="font-size:16px" class="green">Create Account</a></div>
+    <div class="step">2. Open <b class="white">realmlist.wtf</b> in your WoW folder (Data\enUS or Data\enGB) and change it to</div>
+    <div class="realmlist">set realmlist <code>{{ realmlist }}</code></div>
+    <div class="step">3. <a href="{{ url_for('download') }}">Build our patch</a> from your own game files.</div>
+    <div class="step">4. Delete the <b class="white">Cache</b> folder in your WoW folder.</div>
+    <div class="step">5. Run <b class="white">Wow.exe</b> and log in with your new account.</div>
+  </div>
+  <div class="col">
+    <div class="coltitle"><b>Server Info</b><small>{% for r in status.realms %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}</small></div>
+    <div class="step"><span class="red">Start:</span> level 75 with 99 gold. Do the <span class="yellow">LEVEL 70 TASK</span> for level 80 and 1000 gold.</div>
+    <div class="step"><span class="red">Hubs:</span> Horde outside the Orgrimmar gate in Durotar, Alliance in the Valley of Heroes in Stormwind. The other faction can attack you there.</div>
+    <div class="step"><span class="red">WOW HELPER:</span> the giant Lich King teaches your spells, skills, professions and mounts, and takes you to the cities, instances, Neutra Arena, GM Island, City Battle and Vault of Archavon.</div>
+    <div class="step"><span class="red">City Battle:</span> at Mirage Raceway, again an hour after each battle ends. Take the flag and hold it 10 minutes: your whole faction is rewarded, the other one pays.</div>
+    <div class="step"><span class="red">VIP1 - VIP6:</span> more talent points, the VIP sets and weapons, and from VIP2 more honor and drops. See <a href="{{ url_for('donate') }}" class="red">BUY ITEMS &amp; VIP</a>.</div>
+    <div class="step"><span class="red">Never empty:</span> hundreds of playerbots level 75-80 play with you.</div>
+  </div>
+</div>
+
+<hr style="margin-top:24px">
+<div class="bigvote"><a href="{{ url_for('vote') }}">Click To Vote And Get Rewards</a></div>
+<p><span class="red">Note: Don't Cheat, One Account at One site can only vote once Every 12Hours.</span>
+Every vote gives you a VOTE REWARD for the Vote Rewards Shop in game. No one is forced to vote, it is your free choice.</p>
+
+<div class="newsbar">Last News</div>
+<div class="newsbody">
+  {% include "_news_items.html" %}
+  <p style="text-align:right;margin:6px 0 0"><a href="{{ url_for('news') }}">All news &raquo;</a></p>
+</div>
+{% endblock %}

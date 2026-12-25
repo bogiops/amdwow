@@ -1,0 +1,13 @@
+## Interface: 30300
+## Title: AMDWoW Tools
+## Notes: Game master hub for an AMDWoW server: players, tickets, VIP, items, events, bots, teleports and the server.
+## Version: 1.6
+## SavedVariables: AMDToolsDB
+Data.lua
+Core.lua
+Widgets.lua
+Hub.lua
+Players.lua
+Server.lua
+Character.lua
+Tabs.lua

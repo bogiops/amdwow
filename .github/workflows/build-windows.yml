@@ -1,0 +1,139 @@
+name: build-windows
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      BOOST_ROOT: C:\local\boost_1_87_0
+      # compiled objects are kept between runs, also between failed ones, so a second try does not start from nothing
+      CCACHE_DIR: C:\ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+    steps:
+      # The sources and patches must keep their LF line ends, or the patches do not apply.
+      - name: Git line ends and long paths
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            C:\local\boost_1_87_0
+            C:\tools\mysql\current
+          key: winbuild-deps:boost-1.87.0:mysql-8.4.9
+      # Same downloads as the upstream core's Windows build. OpenSSL comes with the runner image.
+      - name: Dependencies (Boost, MySQL client libraries)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path 'C:\local\boost_1_87_0\boost\version.hpp')) {
+            $exe = Join-Path $env:RUNNER_TEMP 'boost.exe'
+            # SourceForge gives browsers an HTML page instead of the file, so send another user agent.
+            $url = 'https://downloads.sourceforge.net/project/boost/boost-binaries/1.87.0/boost_1_87_0-msvc-14.3-64.exe'
+            for ($try = 1; ; $try++) {
+              try {
+                Invoke-WebRequest -Uri $url -OutFile $exe -UserAgent 'ci' -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60
+                if ((Get-Item $exe).Length -lt 50MB) { throw 'download too small' }
+                break
+              } catch {
+                if ($try -eq 3) { throw }
+                Start-Sleep -Seconds 15
+              }
+            }
+            $p = Start-Process -FilePath $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\local\boost_1_87_0' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Boost installer failed with exit code $($p.ExitCode)" }
+          }
+          if (-not (Test-Path 'C:\tools\mysql\current\lib\libmysql.lib')) {
+            $zip = Join-Path $env:RUNNER_TEMP 'mysql.zip'
+            # This server needs a browser user agent.
+            Invoke-WebRequest -Uri 'https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.9-winx64.zip' -OutFile $zip -UserAgent 'Mozilla/5.0'
+            New-Item -ItemType Directory -Force -Path 'C:\tools\mysql' | Out-Null
+            Expand-Archive -Path $zip -DestinationPath 'C:\tools\mysql' -Force
+            if (Test-Path 'C:\tools\mysql\current') { Remove-Item -Recurse -Force 'C:\tools\mysql\current' }
+            Rename-Item 'C:\tools\mysql\mysql-8.4.9-winx64' 'C:\tools\mysql\current'
+          }
+          $ssl = @($env:OPENSSL_ROOT_DIR, 'C:\Program Files\OpenSSL', 'C:\Program Files\OpenSSL-Win64') |
+            Where-Object { $_ -and (Test-Path (Join-Path $_ 'include\openssl\opensslv.h')) } | Select-Object -First 1
+          if (-not $ssl) { throw 'No OpenSSL development files on this runner image' }
+          "OPENSSL_ROOT_DIR=$ssl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Fetch and patch sources
+        shell: bash
+        run: scripts/fetch-sources.sh
+      # Visual Studio cannot handle the long paths under the workspace folder.
+      - name: Move sources to a short path
+        shell: pwsh
+        run: |
+          # /XJ: upstream has a symbolic link that cannot be copied. /R /W: robocopy otherwise retries a million times.
+          robocopy build\azerothcore C:\ac /E /MOVE /XJ /R:2 /W:5 /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          exit 0
+      - name: Compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: C:\ccache
+          key: winccache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: winccache-
+      - name: ccache
+        shell: pwsh
+        run: choco install ccache -y --no-progress
+      # Ninja, not the Visual Studio generator: ccache can sit in front of the compiler, and -j says how many compilers
+      # run at once (more than the machine's cores runs the compiler out of memory).
+      - name: Build
+        shell: pwsh
+        working-directory: C:\ac
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl `
+            -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /GR /EHsc /bigobj" `
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_INSTALL_PREFIX=C:/ac/dist `
+            -DAPPS_BUILD=all -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static -DWITH_WARNINGS=OFF `
+            -DMYSQL_ROOT_DIR="C:/tools/mysql/current"
+          cmake --build build -j $env:NUMBER_OF_PROCESSORS
+          cmake --install build
+          ccache --show-stats
+      - name: Keep the compiler cache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: C:\ccache
+          key: winccache-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Package
+        shell: bash
+        run: AC_DIR=/c/ac scripts/package.sh windows /c/ac/dist out/amdwow-windows
+      - name: DLLs, start check, zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $o = 'out\amdwow-windows'
+          # DLLs the programs load: MySQL client, OpenSSL and OpenSSL's legacy provider (the server checks for it).
+          Copy-Item C:\tools\mysql\current\lib\libmysql.dll $o
+          foreach ($name in 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', 'legacy.dll') {
+            $dll = Get-ChildItem -Path $env:OPENSSL_ROOT_DIR -Recurse -Filter $name | Select-Object -First 1
+            if (-not $dll) { throw "$name not found under $env:OPENSSL_ROOT_DIR" }
+            Copy-Item $dll.FullName $o
+          }
+          # Start check: all DLLs resolve and the programs run (these options exit before reading any database).
+          & "$o\worldserver.exe" --version
+          & "$o\authserver.exe" --version
+          & "$o\dbimport.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "start check failed (exit $LASTEXITCODE)" }
+          Compress-Archive -Path $o -DestinationPath amdwow-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amdwow-windows-x64
+          path: amdwow-windows-x64.zip
+          if-no-files-found: error

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_vipname.html" import vipname with context %}
+{% block content %}
+<h1 class="title">Confirm your order</h1>
+<p style="text-align:center" class="light">Everything here is free: no payment is taken.</p>
+<div class="panel dark">
+  <table class="list">
+    <tr><td>Account</td><td class="white">{{ user.name }} (now {{ vipname(vip) }})</td></tr>
+    <tr><td>Character</td><td class="white">{{ ch.name }} (level {{ ch.level }})</td></tr>
+    <tr><td>Buying</td><td>{{ vipname(level) }}: +{{ info.talent }} talent points, honor {{ info.honor }}, {{ info.gear }} + {{ info.weapon }} token, {{ info.wp }} WP.point</td></tr>
+    <tr><td>Price</td><td class="yellow">${{ price }}</td></tr>
+  </table>
+  {% if level < vip %}<p class="light">Your account stays VIP{{ vip }}. {{ ch.name }} gets the VIP{{ level }} package.</p>{% endif %}
+  <form method="post" action="{{ url_for('donate_pay') }}" style="text-align:center;margin-top:14px">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="nonce" value="{{ nonce }}">
+    <button class="btn-orange" type="submit">Confirm</button>
+    <p><a href="{{ url_for('donate') }}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

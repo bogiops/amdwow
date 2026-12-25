@@ -1,0 +1,54 @@
+# AMDWoW settings on top of AzerothCore's docker-compose.yml (copied next to it by scripts/fetch-sources.sh).
+services:
+  ac-worldserver:
+    env_file: [amdwow.env, ../../user.env]   # later wins
+    volumes:
+      - ./modules/mod-amdwow/conf/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro
+      # mod-playerbots creates and fills its own database from these files when the world server starts
+      - ./modules/mod-playerbots/data/sql:/azerothcore/modules/mod-playerbots/data/sql:ro
+  # Website (scripts/start.sh --web). One-shot: makes the site's own database user (only the rights it needs) with a random
+  # password, kept in the volume amdwow-web-secret. Runs at every start, so the rights follow this file.
+  amdwow-web-db:
+    profiles: ["web"]
+    build: ../../web
+    networks: [ac-network]
+    user: "0:0"                          # writes the password file into the volume
+    command: ["python", "db_setup.py", "--host", "ac-database", "--password-file", "/secret/db_password",
+              "--file-mode", "444", "--wait", "600"]
+    environment:
+      AMDWEB_ADMIN_PASS: ${DOCKER_DB_ROOT_PASSWORD:-password}
+    volumes:
+      - amdwow-web-secret:/secret
+    depends_on:
+      ac-database:
+        condition: service_healthy
+      ac-db-import:
+        condition: service_completed_successfully
+  amdwow-web:
+    profiles: ["web"]
+    build: ../../web
+    networks: [ac-network]
+    restart: unless-stopped
+    ports:
+      # own computer only; WEB_BIND in .env opens it (README.md, "Website")
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8088}:8088"
+    environment:
+      AMDWEB_DB_HOST: ac-database
+      AMDWEB_DB_USER: amdwow_web
+      AMDWEB_DB_PASS_FILE: /secret/db_password
+      AMDWEB_WORLD_HOST: ac-worldserver
+      AMDWEB_AUTH_HOST: ac-authserver
+      AMDWEB_REALMLIST: ${REALM_ADDRESS:-127.0.0.1}
+      AMDWEB_SECRET: ${WEB_SECRET:-}
+      AMDWEB_LISTEN: 0.0.0.0:8088          # inside the container; what the host publishes is set under ports
+      AMDWEB_TRUSTED_PROXY: "${WEB_TRUSTED_PROXY:-}"
+    volumes:
+      - amdwow-web-data:/app/data          # accounts' vote and order history, verify codes, the session key
+      - amdwow-web-secret:/secret:ro
+    depends_on:
+      amdwow-web-db:
+        condition: service_completed_successfully
+
+volumes:
+  amdwow-web-data:
+  amdwow-web-secret:

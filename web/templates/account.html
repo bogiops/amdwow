@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_vipname.html" import vipname with context %}
+{% block content %}
+<h1 class="title">My Account: {{ user.name }}</h1>
+<p class="note">Account status: {{ vipname(vip) }}</p>
+<div class="newsbar">My Characters</div>
+<div class="newsbody scroll">
+{% if chars %}
+<table class="list">
+  <tr><th>Name</th><th>Level</th><th>Race</th><th>Class</th><th>VIP bought</th><th>Status</th></tr>
+  {% for c in chars %}
+  <tr><td class="{{ 'horde' if c.horde else 'alliance' }}"><b>{{ c.name }}</b></td><td>{{ c.level }}</td><td>{{ c.race_name }}</td><td>{{ c.class_name }}</td>
+      <td>{{ vipname(c.vip) if c.vip else '-' }}</td><td>{% if c.online %}<span class="on-dot">Online</span>{% else %}Offline{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p>No characters yet. Log in to the game with <b class="white">{{ user.name }}</b> and create one.</p>{% endif %}
+</div>
+
+<div class="newsbar">Waiting for you in game</div>
+<div class="newsbody scroll">
+{% if grants or packages %}
+<table class="list">
+  <tr><th>What</th><th>Since</th><th>How to get it</th></tr>
+  {% for gr in grants %}
+  <tr><td class="yellow">{% if gr.kind=='vip' %}VIP{{ gr.value }}{% elif gr.kind=='vote' %}{{ gr.value }} VOTE REWARD{% elif gr.kind=='wp' %}{{ gr.value }} WP.point{% else %}{{ item_names.get(gr.value, 'Item ' ~ gr.value) }} x{{ gr.count }}{% endif %}{% if gr.char_name %} <span class="muted">for {{ gr.char_name }}</span>{% endif %}</td>
+      <td>{{ gr.created_at }}</td>
+      <td>{% if gr.kind=='vip' %}Log in {% if gr.char_name %}with {{ gr.char_name }} {% endif %}again, then Gem &rarr; [Get items online]{% else %}Gem &rarr; [Get items online]{% endif %}</td></tr>
+  {% endfor %}
+  {% for pk in packages %}
+  <tr><td class="yellow">VIP{{ pk.level }} package <span class="muted">for {{ pk.name }}</span></td><td>-</td><td>Gem &rarr; [Get items online]</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p>Nothing waiting. <a href="{{ url_for('vote') }}">Vote</a> or <a href="{{ url_for('donate') }}" class="red">buy VIP</a>.</p>{% endif %}
+</div>
+<p style="text-align:center;margin-top:16px"><a class="btn" href="{{ url_for('change_password') }}">Change Password</a></p>
+{% endblock %}

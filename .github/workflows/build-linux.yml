@@ -1,0 +1,49 @@
+name: build-linux
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git cmake make gcc g++ clang libmysqlclient-dev mysql-client libssl-dev libbz2-dev \
+            libreadline-dev libncurses-dev libboost-all-dev
+      - uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af  # v1.2
+        with:
+          key: linux
+          max-size: 2G
+      - name: Fetch and patch sources
+        run: scripts/fetch-sources.sh
+      - name: Build
+        working-directory: build/azerothcore
+        # CONF_DIR is relative so that the unpacked package finds etc/ wherever it is put.
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$PWD/dist" -DCONF_DIR=etc \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DAPPS_BUILD=all -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static -DWITH_WARNINGS=OFF
+          cmake --build build -j "$(nproc)"
+          cmake --install build
+      - name: Package
+        run: |
+          scripts/package.sh linux build/azerothcore/dist out/amdwow-linux
+          tar -C out -czf amdwow-linux-x64.tar.gz amdwow-linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amdwow-linux-x64
+          path: amdwow-linux-x64.tar.gz
+          if-no-files-found: error

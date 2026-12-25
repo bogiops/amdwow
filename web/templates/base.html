@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AMDWoW - WOTLK 3.3.5a Fun Server{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/amdwow-v1.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="{{ url_for('index') }}" aria-label="AMDWoW home"></a>
+  <div class="topmenu">
+    <nav>
+      <a href="{{ url_for('index') }}">Main</a><span class="sep">|</span>
+      <a href="{{ url_for('register') }}">Register</a><span class="sep">|</span>
+      <a href="{{ url_for('rules') }}">Rules</a><span class="sep">|</span>
+      <a href="{{ url_for('download') }}">Download</a><span class="sep">|</span>
+      <a class="buy" href="{{ url_for('donate') }}">BUY ITEMS &amp; VIP</a><span class="sep">|</span>
+      <a href="{{ url_for('vote') }}">Earn items</a><span class="sep">|</span>
+      <a href="{{ url_for('faq') }}">FAQ</a><span class="sep">|</span>
+      <a class="pvp" href="{{ url_for('ranking') }}">PVP Top</a><span class="sep">|</span>
+      <a href="{{ url_for('online') }}">Online</a><span class="sep">|</span>
+      <a href="{{ url_for('news') }}">News</a>
+    </nav>
+    <span class="tag">AMDWoW - WOTLK 3.3.5a Fun Server</span>
+  </div>
+</div>
+
+<div class="wrap layout">
+  <aside class="side">
+    <div class="box">
+      <h3>Site menu</h3>
+      <div class="in">
+        <ul class="uz">
+          <li><a href="{{ url_for('index') }}" {% if page=='main' %}class="on"{% endif %}>Main page</a></li>
+          <li><a href="{{ url_for('index') }}#connect"><b class="red">Connection Guide</b></a></li>
+          <li><a href="{{ url_for('rules') }}">Rules</a></li>
+          <li><a href="{{ url_for('download') }}">Download</a></li>
+          <li><a href="{{ url_for('donate') }}"><b class="red">BUY ITEMS &amp; VIP</b></a></li>
+          <li><a href="{{ url_for('vote') }}">Earn items</a></li>
+          <li><a href="{{ url_for('vote') }}"><span class="red">VOTE PANEL</span></a></li>
+          <li><a href="{{ url_for('ranking') }}"><span class="gold">PVP TOP 10</span></a></li>
+          <li><a href="{{ url_for('faq') }}">FAQ</a></li>
+          <li><a href="{{ url_for('news') }}">News</a></li>
+          <li><a href="{{ url_for('online') }}">Who's online</a></li>
+        </ul>
+      </div>
+      <div class="end"></div>
+    </div>
+
+    <div class="box">
+      <h3>ACCOUNT PANEL 3.3.5</h3>
+      <div class="in">
+        <ul class="uz acc">
+        {% if user %}
+          <li><a href="{{ url_for('account') }}">My account (<b>{{ user.name }}</b>)</a></li>
+          <li><a href="{{ url_for('unstuck') }}">Character Unstuck</a></li>
+          <li><a href="{{ url_for('change_password') }}">Change Password</a></li>
+          <li><form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+              <button style="background:none;border:0;padding:0;color:#EBBCB1;cursor:pointer;font:inherit;font-size:11px">Log out</button></form></li>
+        {% else %}
+          <li><a href="{{ url_for('register') }}">Create Account</a></li>
+          <li><a href="{{ url_for('login') }}">Account Login</a></li>
+          <li><a href="{{ url_for('unstuck') }}">Character Unstuck</a></li>
+          <li><a href="{{ url_for('login', next='/account/password') }}">Change Password</a></li>
+        {% endif %}
+        </ul>
+      </div>
+    </div>
+
+    <a class="banner" href="{{ url_for('vote') }}"><img src="{{ url_for('static', filename='images/ba.gif') }}" width="191" alt="Vote us - click now - reward gold &amp; items"></a>
+
+    <div class="box">
+      <h3>Realm Status</h3>
+      <div class="in">
+        {% for r in status.realms %}<div class="status-row"><span class="white">{{ r.name }}</span></div>{% endfor %}
+        <div class="status-row"><span>Logon server</span><span class="{{ 'on-dot' if status.auth else 'off-dot' }}">{{ 'Online' if status.auth else 'Offline' }}</span></div>
+        <div class="status-row"><span>Realm</span><span class="{{ 'on-dot' if status.world else 'off-dot' }}">{{ 'Online' if status.world else 'Offline' }}</span></div>
+        <div class="status-row"><span>Players online</span><a href="{{ url_for('online') }}" class="yellow">{{ status.players }}</a></div>
+        <div class="status-row"><span>Playerbots</span><span>{{ status.bots }}</span></div>
+      </div>
+      <div class="end"></div>
+    </div>
+
+    <div class="center">
+      <div class="yellow" style="font-size:18px;font-weight:700">Vote Us Thx</div>
+      <div class="red">Don't Cheat, One Account At One site can only vote once Every 12Hours</div>
+      {% for i in [1,2,3,4] %}<p style="margin:8px 0"><a href="{{ url_for('vote') }}"><img src="{{ url_for('static', filename='images/vote1-%d.png' % i) }}" alt="Vote"></a></p>{% endfor %}
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="tl"></div><div class="tm"></div><div class="tr"></div>
+    <div class="ml"></div>
+    <div class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+    <div class="mr"></div>
+  </main>
+</div>
+
+<div class="wrap">
+  <div class="footbar"></div>
+  <div class="footer">
+    Copyright AMDWoW 2006-2026 &middot; a tribute to the old amdwow.com fun server<br>
+    Site Build by <span class="peach">AMDWoW revival</span> &middot; World of Warcraft&reg; is a trademark of Blizzard Entertainment. Not affiliated with Blizzard.
+  </div>
+</div>
+</body>
+</html>

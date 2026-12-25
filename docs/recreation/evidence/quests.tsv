@@ -1,0 +1,34 @@
+id	title	giver	money	items	choice	kills	quest_level	min_level
+900101	New weapons and mission	900001	0		39417 40497 40491 40265 40455 40488	900400x5	1	1
+900102	New mounts tasks	900001	100000	35513x1 33224x1 25470x1 33183x1	18246 18242 18245 18241 18244 18247		1	1
+900103	New backpack tasks	900001	100000	35516x1 35516x1 35516x1 35516x1			1	1
+900104	A new task	900001	100000			900401x10	1	1
+900110	LEVEL 10 PLAYERS TASK	900001	100000			900003x10	1	1
+900120	LEVEL 20 PLAYERS TASK	900001	200000			900003x10	1	1
+900130	level 30 task	900001	300000			900403x10	1	1
+900140	level 40 task	900001	400000			900405x10	1	1
+900150	level 50 task	900001	500000			900404x10	1	1
+900160	level 60 task	900001	600000			900407x10	1	1
+900170	LEVEL 70 TASK	900001	10000000	29434x50		900002x10	65	70
+900200	UNSTUCK YOUR ACCOUNT OR CHARACTOR	900012	0				1	1
+900201	How to answer the questions system raised!	900012	0				1	1
+900202	Online upgrade for new player?	900012	0				1	1
+900203	Point battlefield, point PK rules	900012	0				1	1
+900204	Why I always miss points while been killed	900012	0				1	1
+900205	How to get more advanced weaponry?	900012	0				1	1
+900206	welcome to our server!	900012	0				1	1
+900207	Get VIP4 Jewelry	900012	0	920013x1		900090x5 900091x5 900092x5 900093x5	1	1
+900208	Upgrade VIP4 cloaks to VIP5	900012	0	921554x1 921555x1		900472x5 900473x5	1	1
+900210	Upgrade VIP4 jewels to VIP5---1	900012	0	921552x1 921553x1		900474x5 900475x5	1	1
+900211	Upgrade VIP4 jewels to VIP5---2	900012	0	921550x1 921551x1		900476x5 900477x5	1	1
+900212	Halloween Gift Quest---1	900012	1000000	33154x1		900474x2 900475x2	1	1
+900213	Halloween Gift Quest---2	900012	1000000	33292x1		900476x2 900477x2	1	1
+900220	Exchange: The Wyrmrest Accord	900033	0				-1	1
+900221	Exchange: Knights of the Ebon Blade	900033	0				-1	1
+900222	Exchange: Kirin Tor	900033	0				-1	1
+900223	Exchange: Argent Crusade	900033	0				-1	1
+900224	Exchange: The Sons of Hodir	900033	0				-1	1
+900225	Exchange: The Ashen Verdict	900033	0				-1	1
+900226	Exchange: The Kalu'ak	900033	0				-1	1
+900227	Exchange: The Oracles	900033	0				-1	1
+900228	Exchange: Frenzyheart Tribe	900033	0				-1	1

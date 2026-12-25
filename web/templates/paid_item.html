@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title" style="color:#00FF00">Thank you for playing AMDWoW!</h1>
+<p class="note">Order #{{ order_id }}</p>
+<div class="panel dark">
+  <h4>How to get <span class="yellow">{% if qty > 1 %}{{ qty }} x {% endif %}{{ name }}</span> on {{ ch.name }}</h4>
+  <ol>
+    <li>Log in with <b class="white">{{ ch.name }}</b>.</li>
+    <li>Open the <b class="white">Gem</b> and click <b class="red">[Get items online]</b>. {% if qty > 1 or many %}The items come{% else %}The item comes{% endif %} by mail.</li>
+  </ol>
+  <p class="light">Only {{ ch.name }} can get {% if qty > 1 or many %}these items{% else %}this item{% endif %}.</p>
+  <p style="text-align:center"><a class="btn" href="{{ url_for('account') }}">My account</a></p>
+</div>
+{% endblock %}

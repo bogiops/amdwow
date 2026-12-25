@@ -1,0 +1,42 @@
+name: Install problem
+description: The server, website or client patch will not install or start.
+labels: ["install"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you use, for example 1.0.0.
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: How are you installing?
+      options:
+        - Docker or Podman
+        - Windows package
+        - Linux package
+        - Building from source
+        - Client patch
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: The step you were on and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Remove passwords and addresses first.
+      render: text

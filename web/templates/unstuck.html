@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">Character Unstuck</h1>
+<p style="text-align:center" class="light">Stuck in a wall or under the world? Log out, pick the character here and it goes back to its hearthstone place.</p>
+<div class="panel">
+{% if chars %}
+<form method="post" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="g">Character:</label>
+  <select id="g" name="guid" required>{% for c in chars %}<option value="{{ c.guid }}">{{ c.name }} - level {{ c.level }} {{ c.class_name }}{% if c.online %} (online){% endif %}</option>{% endfor %}</select>
+  <div class="full"><button class="btn-orange" type="submit">Unstuck</button></div>
+</form>
+{% else %}<p style="text-align:center;color:#222">No characters yet.</p>{% endif %}
+</div>
+{% endblock %}

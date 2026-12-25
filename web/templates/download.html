@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">Download</h1>
+<div class="panel dark">
+<h4>Game client</h4>
+<p>You need World of Warcraft <b class="white">3.3.5a (build 12340)</b>.</p>
+<h4>AMDWoW patch</h4>
+<p>Our patch adds the custom items, weapons, gems and weapon glows. It is built on your computer from your own game files, so you need an <b class="white">English</b> client (enUS or enGB).</p>
+<p><b class="white">Windows:</b> put <b class="white">amdwow-patch.exe</b> into your World of Warcraft folder, close the game and double-click it.</p>
+<p><b class="white">Linux:</b> unpack <b class="white">amdwow-patch-builder.zip</b> and run <b class="white">sh build-patch.sh "your game folder"</b>.</p>
+<p>Ask whoever runs your server for the program, or get it from the server's release page. Run it again after a server update.</p>
+<h4>Realmlist</h4>
+<p class="realmlist">set realmlist {{ realmlist }}</p>
+</div>
+{% endblock %}

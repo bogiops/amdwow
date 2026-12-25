@@ -1,0 +1,3 @@
+{% macro vipname(level) -%}
+{% if level %}<b style="color:{{ VIP_INFO[level].colour }}">VIP{{ level }}</b>{% else %}<span class="white">Free player</span>{% endif %}
+{%- endmacro %}

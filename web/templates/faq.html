@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">FAQ</h1>
+<div class="panel dark">
+<h4>Q: I logged in. How do I start?</h4><p>A: You start at level 75 with 99 gold. Go to the <b>Fresher Mission</b> at your hub and do the <b>LEVEL 70 TASK</b> (kill 10 snow shanail at the city entrance): you get level 80, 1000 gold and 50 Badges of Justice. Then the <b>FREE ITEMS T7</b> vendor gives you your first gear. Learn your spells from the giant <b>WOW HELPER</b>.</p>
+<h4>Q: How do I get around?</h4><p>A: Talk to the giant <b>WOW HELPER</b> (Lich King) at your hub, or use your <b>Walkman magic stone</b> (instance teleports and bank). Type <b>.st</b> to go back to your hub; it also revives you. It does not work in combat, battlegrounds or arenas.</p>
+<h4>Q: What is the Gem?</h4><p>A: A helper item every new character has. <b>[Get items online]</b> gives you what you chose or voted for on this website, and <b>[Point account check]</b> shows your WP.point. It also has <b>[gear fix]</b> (free repair), <b>[WP.point PK]</b> on or off, WP.point exchanges and <b>[Vip Service]</b> for VIP players.</p>
+<h4>Q: What is WP.point?</h4><p>A: The server points used to upgrade gear and buy special items. You get them from VIP packages, from the Score plates that bosses drop (sell one to any vendor), from the hourly draw at the WOW HELPER (<b>Get online WP.point</b>), and by killing enemy players while you both have <b>[WP.point PK]</b> on (3 points, which the loser pays).</p>
+<h4>Q: I bought VIP. When do I get it?</h4><p>A: Close the game and log in again with the character you picked. VIP turns on at login. Then open the Gem and click [Get items online] to get the VIP package by mail.</p>
+<h4>Q: What is City Battle?</h4><p>A: Horde and Alliance fight for one flag at Mirage Raceway in Thousand Needles. A new battle starts an hour after the last one ends (type <b>.cb</b> to see when). Click the flag to claim it; if nobody challenges you for 1 minute your side takes it, then hold it for 10 minutes. A battle lasts 30 minutes at most. Everyone online on the winning side gets 1000 gold, 100 honor, 50 arena points and 5% better drops until the next battle ends. Everyone online on the losing side loses 1000 gold, 100 honor and 10 arena points. Join from the WOW HELPER: <b>Drop New Items instance and Gmland</b>, then <b>CityBattle Join Earn Honner</b>.</p>
+<h4>Q: How do I get vote rewards?</h4><p>A: Log in on the <a href="{{ url_for('vote') }}">Earn items</a> page and vote. Each vote gives one VOTE REWARD. Take it with the Gem's [Get items online] and spend it at the Vote Rewards Shop, where items cost 10, 20 or 30 of them.</p>
+<h4>Q: What are one-off (disposable) items?</h4><p>A: Items at the WP Weapon Shop marked [disposable items]. They disappear when you log out, also from your bank.</p>
+<h4>Q: I died. What now?</h4><p>A: Use your <b>Walkman magic stone</b> and pick <b>Revive</b> (not in battlegrounds or arenas), type <b>.st</b>, or use the spirit healer. There is no resurrection sickness.</p>
+<h4>Q: Are there chat commands?</h4><p>A: <b>.st</b> back to your hub, <b>.cb</b> City Battle time, <b>.vip</b> your VIP level, <b>.wppoint</b> your WP.point, <b>.dps</b> your damage (<b>.dps reset</b> to clear).</p>
+</div>
+{% endblock %}

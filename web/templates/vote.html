@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">VOTE AND BE REWARDED</h1>
+<p style="text-align:center">Voting helps us grow. Please vote once every 12 hours on each site (counted per account and per internet connection).<br>
+Every vote gives you <b class="yellow">1 VOTE REWARD</b>. Get it in game with the Gem's <b class="red">[Get items online]</b> and spend it at the <b class="white">Vote Rewards Shop</b> in your hub. The first character that clicks [Get items online] gets it, and it stays on that character.</p>
+<p style="text-align:center" class="light">Your vote is counted here straight away: the old toplists are not contacted.</p>
+{% if not user %}
+  <div class="votes">{% for sid, s in sites_all.items() %}<div style="text-align:center"><img src="{{ url_for('static', filename='images/' + s.img) }}" alt="{{ s.name }}"><br><small>{{ s.name }}</small></div>{% endfor %}</div>
+  <p style="text-align:center"><a href="{{ url_for('login', next='/vote') }}" class="yellow">Log in</a> with your game account to vote.</p>
+{% else %}
+  <div class="votes">
+  {% for s in sites %}
+    <form method="post" action="{{ url_for('vote_go', sid=s.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="img" type="submit" {% if s.left %}disabled{% endif %} title="{{ s.name }}"><img src="{{ url_for('static', filename='images/' + s.img) }}" alt="{{ s.name }}" {% if s.left %}style="opacity:.35"{% endif %}></button>
+      <small class="white">{{ s.name }}</small>
+      {% if s.left %}<span class="wait">Next vote in {{ s.wait }}</span>{% else %}<span class="ready">Vote now!</span>{% endif %}
+    </form>
+  {% endfor %}
+  </div>
+  <p style="text-align:center">You have voted <b class="yellow">{{ total }}</b> times. <a href="{{ url_for('account') }}">See what is waiting for you in game</a>.</p>
+{% endif %}
+<p class="red" style="text-align:center">Don't Cheat, One Account at One site can only vote once Every 12Hours. If you cheat we will ban you.</p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">Account Login</h1>
+<p class="note">Log in with your game account to buy VIP, vote and see your characters.</p>
+<div class="panel">
+<form method="post" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="a">Account:</label><input id="a" type="text" name="account" maxlength="16" required autofocus>
+  <label for="p">Password:</label><input id="p" type="password" name="password" maxlength="16" required>
+  <div class="full"><button class="btn-orange" type="submit">Login</button></div>
+</form>
+<p style="font-size:12px;text-align:center">No account yet? <a href="{{ url_for('register') }}" style="color:#c0392b">Create one</a>.</p>
+</div>
+{% endblock %}

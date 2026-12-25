@@ -1,0 +1,38 @@
+name: patch-tool
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build amdwow-patch.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --quiet pyinstaller==6.22.3
+          python -m PyInstaller --onefile --console --name amdwow-patch --paths client/builder client/builder/build_item_patch.py
+      - name: Start check
+        shell: pwsh
+        run: |
+          # outside a game folder it has to say so and end with 1
+          Copy-Item dist\amdwow-patch.exe $env:RUNNER_TEMP
+          Set-Location $env:RUNNER_TEMP
+          $out = .\amdwow-patch.exe | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 1 -or $out -notmatch 'No English 3.3.5a client found') { throw "unexpected: exit $LASTEXITCODE" }
+          exit 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amdwow-patch-exe
+          path: dist/amdwow-patch.exe
+          if-no-files-found: error

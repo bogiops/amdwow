@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="title">Realm Players Kill Ranking</h1>
+<p class="note">PVP TOP 10 by honorable kills. Playerbots are not ranked.</p>
+<div class="scroll">
+{% if rows %}
+<table class="list">
+  <tr><th>#</th><th>Name</th><th>Level</th><th>Race</th><th>Class</th><th>Honorable kills</th><th>Killing blows</th></tr>
+  {% for r in rows %}
+  <tr><td class="yellow">{{ loop.index }}</td><td class="{{ 'horde' if r.horde else 'alliance' }}"><b>{{ r.name }}</b></td><td>{{ r.level }}</td><td>{{ r.race_name }}</td><td>{{ r.class_name }}</td><td class="white">{{ r.totalKills }}</td><td>{{ r.kb }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p style="text-align:center" class="green">No kills yet. Go and fight!</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_vipname.html" import vipname with context %}
+{% block content %}
+<h1 class="title" style="color:#FF0000">BUY ITEMS &amp; VIP</h1>
+<p style="text-align:center" class="light">Get VIP status, the VIP set, a VIP weapon and WP.point. Everything here is free: no payment is taken.<br>
+<span class="red">(auto system)</span> Your VIP turns on when you log in. Your items and WP.point come when you click <b class="red">[Get items online]</b> on your <b class="white">Gem</b>.</p>
+
+<div class="scroll">
+<table class="grid">
+  <tr><th>VIP level</th><th>Talent points</th><th>Honor &amp; drops</th><th>VIP package</th><th>WP.point</th><th>Price</th></tr>
+  <tr><td class="vip"><span class="white">Free player</span></td><td>0</td><td>x1</td><td>FREE ITEMS T7</td><td>0</td><td>$0</td></tr>
+  {% for lvl, i in VIP_INFO.items() %}
+  <tr><td class="vip">{{ vipname(lvl) }}</td><td>+{{ i.talent }}</td><td>{{ i.honor }}</td><td>{{ i.gear }} + {{ i.weapon }} token</td><td>{{ i.wp }}</td><td>${{ VIP_PRICE[lvl] }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+<p style="font-size:12px">A VIP package is 8 armor pieces for your class, one weapon token and WP.point. Trade the token at the <b class="white">VIP Gear Preview</b> in your hub (Stormwind or Durotar) for one weapon of that level.</p>
+<p class="red" style="font-size:12px">You must use the character you choose to get the rewards.</p>
+<p style="font-size:11px">VIP chat colour (the same colours as in game): <b style="color:{{ VIP_INFO[1].colour }}">VIP1 blue</b>, <b style="color:{{ VIP_INFO[2].colour }}">VIP2 lavender</b>, <b style="color:{{ VIP_INFO[3].colour }}">VIP3 and up orange</b>. Your account keeps the highest VIP you ever bought.</p>
+<p style="font-size:11px">Talent points, honor, drops, chat colour and VIP services count for every character on your account, at your highest VIP level. The package goes only to the character you choose. Fetch it before you buy a higher level: a character that has not fetched it gets the higher package only.<br>
+VIP players also have <b>[Vip Service]</b> on the Gem: save a place and go back to it, change size or look, and from VIP3 revive yourself. Each use costs 10 gold. You need VIP to wear VIP gear (cloaks and the vip tabard excepted), and some VIP items need level 70 or 80.</p>
+
+<div class="newsbar">Buy VIP</div>
+<div class="newsbody">
+{% if not user %}
+  <p style="text-align:center"><a href="{{ url_for('login', next='/donate') }}" class="yellow">Log in</a> with your game account to buy VIP.
+  No account? <a href="{{ url_for('register') }}">Create one</a>.</p>
+{% elif not chars %}
+  <p style="text-align:center">You have no characters yet. Log in to the game with <b class="white">{{ user.name }}</b> and create one first.</p>
+{% else %}
+  <p>Your account: {{ vipname(vip) }}</p>
+  <form method="post" action="{{ url_for('donate_checkout') }}" class="form" style="max-width:560px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="c">Character:</label>
+    <select id="c" name="guid" required>
+      {% for c in chars %}<option value="{{ c.guid }}">{{ c.name }} - level {{ c.level }} {{ c.class_name }}{% if c.vip %} (has VIP{{ c.vip }}){% endif %}</option>{% endfor %}
+    </select>
+    <label for="l">VIP level:</label>
+    <select id="l" name="level" required>
+      {% for lvl in VIP_PRICE %}<option value="{{ lvl }}">VIP{{ lvl }} - ${{ VIP_PRICE[lvl] }}</option>{% endfor %}
+    </select>
+    <div class="full"><button class="btn-orange" type="submit">Continue</button></div>
+  </form>
+{% endif %}
+</div>
+
+<div class="newsbar" id="items">Buy Items</div>
+<div class="newsbody">
+<p class="light" style="text-align:center">Donation weapons. Ares &lt; Angel &lt; Destroy. They need level 80. The item comes to the character you choose: open the <b class="white">Gem</b> and click <b class="red">[Get items online]</b>.</p>
+<div class="scroll">
+<table class="grid">
+  <tr><th>Weapon line</th><th>Weapons</th><th>Price per weapon</th></tr>
+  {% for l in lines %}
+  <tr><td class="vip"><b class="yellow">{{ l.line }}</b></td><td style="text-align:left">{% for i in l.weapons %}{{ i.name }} <span style="font-size:10px">({{ i.kind }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</td><td>${{ l.price }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% if not user %}
+  <p style="text-align:center"><a href="{{ url_for('login', next='/donate') }}" class="yellow">Log in</a> with your game account to buy items.</p>
+{% elif not chars %}
+  <p style="text-align:center">You have no characters yet. Log in to the game with <b class="white">{{ user.name }}</b> and create one first.</p>
+{% else %}
+  <form method="post" action="{{ url_for('donate_item_checkout') }}" class="form" style="max-width:560px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="ic">Character:</label>
+    <select id="ic" name="guid" required>
+      {% for c in chars %}<option value="{{ c.guid }}">{{ c.name }} - level {{ c.level }} {{ c.class_name }}</option>{% endfor %}
+    </select>
+    <label for="it">Item:</label>
+    <select id="it" name="item" required>
+      {% for l in lines %}<optgroup label="{{ l.line }} - ${{ l.price }}">{% for i in l.weapons %}<option value="{{ i.entry }}">{{ i.name }} ({{ i.kind }}) - ${{ i.price }}</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+    <label for="iq">How many:</label>
+    <select id="iq" name="qty"><option value="1">1</option><option value="2">2 (one-hand weapons and daggers, one for each hand)</option></select>
+    <span class="hint">A second weapon is only useful to a class that fights with one in each hand: Warrior, Hunter, Rogue, Death Knight and Enhancement Shaman.</span>
+    <div class="full"><button class="btn-orange" type="submit">Continue</button></div>
+  </form>
+{% endif %}
+</div>
+
+<div class="newsbar" id="jewelry">VIP Jewelry Sets</div>
+<div class="newsbody">
+<p class="light" style="text-align:center">vip1 to vip6 jewelry is earned in game; vip7 and vip8 jewelry are sold here as sets.</p>
+<p style="text-align:center;font-size:11px">All pieces need level 80. You need VIP (any level) to wear the necklace, rings and Bad man cards; the cloak can be worn without VIP.</p>
+<div class="scroll">
+<table class="grid">
+  <tr><th>Set</th><th>What you get</th><th>Price</th></tr>
+  {% for t, p in jewel.items() %}
+  <tr><td class="vip"><b class="yellow">vip{{ t }} jewelry set</b></td><td style="text-align:left">Soul Corrupter's Necklace vip{{ t }}, 2x Bad man card vip{{ t }}, Ring of the Ranger-Mage vip{{ t }}, Band of the Ranger-General vip{{ t }},
+  and a cloak for your class (Hopeless of Chilling Knight vip{{ t }} for Warrior, Rogue, Death Knight and Hunter; Curse of Calamities Pioneer vip{{ t }} for the others)</td><td>${{ p }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% if user and chars %}
+  <form method="post" action="{{ url_for('donate_jewel_checkout') }}" class="form" style="max-width:560px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="jc">Character:</label>
+    <select id="jc" name="guid" required>{% for c in chars %}<option value="{{ c.guid }}">{{ c.name }} - level {{ c.level }} {{ c.class_name }}</option>{% endfor %}</select>
+    <label for="jt">Set:</label>
+    <select id="jt" name="tier" required>{% for t, p in jewel.items() %}<option value="{{ t }}">vip{{ t }} jewelry set - ${{ p }}</option>{% endfor %}</select>
+    <div class="full"><button class="btn-orange" type="submit">Continue</button></div>
+  </form>
+{% elif not user %}
+  <p style="text-align:center"><a href="{{ url_for('login', next='/donate') }}" class="yellow">Log in</a> with your game account to buy a set.</p>
+{% endif %}
+</div>
+{% endblock %}

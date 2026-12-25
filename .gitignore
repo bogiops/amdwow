@@ -1,0 +1,14 @@
+/build/
+.env
+.env.*
+!.env.example
+*.log
+*.bak*
+__pycache__/
+*.pyc
+web/data/
+web/.venv/
+*.sqlite
+secret.key
+/user.env
+/backups/

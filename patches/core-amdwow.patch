@@ -1,0 +1,873 @@
+diff --git a/src/server/game/Cache/CharacterCache.cpp b/src/server/game/Cache/CharacterCache.cpp
+index 8d39db34..383d96c3 100644
+--- a/src/server/game/Cache/CharacterCache.cpp
++++ b/src/server/game/Cache/CharacterCache.cpp
+@@ -24,12 +24,21 @@
+ #include "Player.h"
+ #include "Timer.h"
+ #include "World.h"
++#include "ObjectMgr.h"
+ #include "WorldPacket.h"
+ #include "WorldSessionMgr.h"
+ #include <algorithm>
+ #include <limits>
+ #include <unordered_map>
+ 
++// AMDWoW core change: name lookups are case-insensitive, so staff names stored in mixed case ("BlackZee", filmed 2011-12)
++// can still be found when a player types /w blackzee (the core normalises typed names to "Blackzee").
++static std::string AmdwowNameKey(std::string name)
++{
++    normalizePlayerName(name);
++    return name;
++}
++
+ namespace
+ {
+     std::unordered_map<ObjectGuid, CharacterCacheEntry> _characterCacheStore;
+@@ -126,13 +135,13 @@ void CharacterCache::AddCharacterCacheEntry(ObjectGuid const& guid, uint32 accou
+     }
+ 
+     // Fill Name to Guid Store
+-    _characterCacheByNameStore[name] = &data;
++    _characterCacheByNameStore[AmdwowNameKey(name)] = &data;
+ }
+ 
+ void CharacterCache::DeleteCharacterCacheEntry(ObjectGuid const& guid, std::string const& name)
+ {
+     _characterCacheStore.erase(guid);
+-    _characterCacheByNameStore.erase(name);
++    _characterCacheByNameStore.erase(AmdwowNameKey(name));
+ }
+ 
+ void CharacterCache::UpdateCharacterData(ObjectGuid const& guid, std::string const& name, Optional<uint8> gender /*= {}*/, Optional<uint8> race /*= {}*/)
+@@ -155,8 +164,8 @@ void CharacterCache::UpdateCharacterData(ObjectGuid const& guid, std::string con
+     }
+ 
+     // Correct name -> pointer storage
+-    _characterCacheByNameStore.erase(oldName);
+-    _characterCacheByNameStore[name] = &itr->second;
++    _characterCacheByNameStore.erase(AmdwowNameKey(oldName));
++    _characterCacheByNameStore[AmdwowNameKey(name)] = &itr->second;
+ 
+     WorldPacket data(SMSG_INVALIDATE_PLAYER, 8);
+     data << guid;
+@@ -260,7 +269,7 @@ CharacterCacheEntry const* CharacterCache::GetCharacterCacheByGuid(ObjectGuid co
+ 
+ CharacterCacheEntry const* CharacterCache::GetCharacterCacheByName(std::string const& name) const
+ {
+-    auto itr = _characterCacheByNameStore.find(name);
++    auto itr = _characterCacheByNameStore.find(AmdwowNameKey(name));
+     if (itr != _characterCacheByNameStore.end())
+     {
+         return itr->second;
+@@ -271,7 +280,7 @@ CharacterCacheEntry const* CharacterCache::GetCharacterCacheByName(std::string c
+ 
+ ObjectGuid CharacterCache::GetCharacterGuidByName(std::string const& name) const
+ {
+-    auto itr = _characterCacheByNameStore.find(name);
++    auto itr = _characterCacheByNameStore.find(AmdwowNameKey(name));
+     if (itr != _characterCacheByNameStore.end())
+     {
+         return itr->second->Guid;
+@@ -316,7 +325,7 @@ uint32 CharacterCache::GetCharacterAccountIdByGuid(ObjectGuid guid) const
+ 
+ uint32 CharacterCache::GetCharacterAccountIdByName(std::string const& name) const
+ {
+-    auto itr = _characterCacheByNameStore.find(name);
++    auto itr = _characterCacheByNameStore.find(AmdwowNameKey(name));
+     if (itr != _characterCacheByNameStore.end())
+     {
+         return itr->second->AccountId;
+diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
+index f162d8f4..56df6f58 100644
+--- a/src/server/game/Entities/Player/Player.cpp
++++ b/src/server/game/Entities/Player/Player.cpp
+@@ -12648,10 +12648,10 @@ void Player::AutoUnequipOffhandIfNeed(bool force /*= false*/)
+         force = true;
+ 
+     // unequip offhand weapon if player main hand weapon is a polearm or staff or fishing pole
+     if (Item* mhWeapon = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
+         if (ItemTemplate const* mhWeaponProto = mhWeapon->GetTemplate())
+             if (mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_POLEARM ||
+-                mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_STAFF ||
++                (mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_STAFF && mhWeaponProto->InventoryType == INVTYPE_2HWEAPON) ||
+                 mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_FISHING_POLE)
+                 force = true;
+ 
+diff --git a/src/server/game/Entities/Player/PlayerStorage.cpp b/src/server/game/Entities/Player/PlayerStorage.cpp
+index 00e2c0d4..df219fb5 100644
+--- a/src/server/game/Entities/Player/PlayerStorage.cpp
++++ b/src/server/game/Entities/Player/PlayerStorage.cpp
+@@ -2019,10 +2019,10 @@ InventoryResult Player::CanEquipItem(uint8 slot, uint16& dest, Item* pItem, bool
+                 }
+ 
+                 // Do not allow offhand with main hand polearm, staff or fishing pole
+                 if (Item* mhWeapon = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
+                     if (ItemTemplate const* mhWeaponProto = mhWeapon->GetTemplate())
+                         if (mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_POLEARM ||
+-                            mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_STAFF ||
++                            (mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_STAFF && mhWeaponProto->InventoryType == INVTYPE_2HWEAPON) ||
+                             mhWeaponProto->SubClass == ITEM_SUBCLASS_WEAPON_FISHING_POLE)
+                             return EQUIP_ERR_CANT_EQUIP_WITH_TWOHANDED;
+ 
+@@ -2302,7 +2302,18 @@ InventoryResult Player::CanUseItem(Item* pItem, bool not_loading) const
+         LOG_DEBUG("entities.player.items", "STORAGE: CanUseItem item = {}", pItem->GetEntry());
+ 
+         if (!IsAlive() && not_loading)
+-            return EQUIP_ERR_YOU_ARE_DEAD;
++        {
++            bool usableDead = false;
++            if (pItem->GetTemplate()->InventoryType == INVTYPE_NON_EQUIP)
++            {
++                for (auto const& sp : pItem->GetTemplate()->Spells)
++                    if (SpellInfo const* si = sSpellMgr->GetSpellInfo(sp.SpellId))
++                        if (sp.SpellTrigger == ITEM_SPELLTRIGGER_ON_USE && si->HasAttribute(SPELL_ATTR0_ALLOW_CAST_WHILE_DEAD))
++                            usableDead = true;
++            }
++            if (!usableDead)
++                return EQUIP_ERR_YOU_ARE_DEAD;
++        }
+ 
+         //if (isStunned())
+         //    return EQUIP_ERR_YOU_ARE_STUNNED;
+diff --git a/src/server/game/Entities/Unit/AmdwowCoreHooks.h b/src/server/game/Entities/Unit/AmdwowCoreHooks.h
+new file mode 100644
+index 00000000..f4bc71bf
+--- /dev/null
++++ b/src/server/game/Entities/Unit/AmdwowCoreHooks.h
+@@ -0,0 +1,64 @@
++/*
++ * AMDWoW core <-> mod-amdwow interface. Every core global or function pointer that the module
++ * sets or reads is declared here, once, so the core files and the module share one definition of each type. The variables are
++ * DEFINED in the core file named on each line, with the comment that explains them; the module (amdwow_damage.cpp and friends)
++ * sets them from world.amdwow_setting. A null function pointer or a default value = stock AzerothCore behaviour.
++ */
++#ifndef AMDWOW_CORE_HOOKS_H
++#define AMDWOW_CORE_HOOKS_H
++
++#include "Define.h"
++#include "ObjectGuid.h"
++#include "SharedDefines.h"
++#include <functional>
++#include <string>
++
++class Player;
++class SpellInfo;
++class Unit;
++class WorldSession;
++struct ItemTemplate;
++enum DamageEffectType : uint8;
++enum WeaponAttackType : uint8;
++
++// Unit.cpp: the ability / spell rate as the LAST step of a direct spell hit (after crit, armor, block, resilience, absorb,
++// resist), and on the share a split aura moves to its caster. nullptr = none. Returns the new damage. (The shared
++// ModifySpellDamageTaken script hook stays at its stock place for every other listener.)
++extern int32 (*gAmdwowSpellDamageLast)(Unit* attacker, Unit* victim, SpellInfo const* spell, int32 damage);
++// Unit.cpp: true while the core only asks gAmdwowSpellDamageLast what a split share comes to (no meter, no logs)
++extern thread_local bool gAmdwowLateDryRun;
++
++// Unit.cpp: crit flag and absorbed / resisted / blocked amounts of the hit this thread calculated last (duel log only)
++struct AmdwowLastHit { ObjectGuid attacker, victim; uint32 absorb = 0, resist = 0, blocked = 0; bool crit = false; };
++extern thread_local AmdwowLastHit gAmdwowLastHit;
++
++// Unit.cpp: resilience, resist and stat rules
++extern float gAmdwowPvpResilienceCap;
++extern float gAmdwowPvpCritResilienceCap;
++extern float gAmdwowPvpCritResilienceFactor;
++extern bool gAmdwowPvpCritResiliencePets;
++extern uint8 gAmdwowSpellResistFixed;
++extern bool gAmdwowStatPctAdditive;
++extern uint32 gAmdwowPlainCritSpell;
++
++// Unit.cpp: dodge / parry
++extern float gAmdwowDodgeCap[MAX_CLASSES];
++extern float (*gAmdwowDodgeChance)(Player const*);
++extern float (*gAmdwowParryChance)(Player const*);
++// Unit.cpp: the percent a player's expertise takes off the dodge and parry of the victim of a melee ability. nullptr = stock.
++extern float (*gAmdwowStrikeExpertise)(Player const* attacker, Unit const* victim, WeaponAttackType attType);
++// Unit.cpp: how the core rolled a white swing, a MeleeHitOutcome (duel log only)
++extern void (*gAmdwowSwingRolled)(Unit const* attacker, Unit const* victim, WeaponAttackType attType, uint8 outcome);
++
++// Unit.cpp: spell bonus rules
++extern bool (*gAmdwowSpellPctAdditive)(Unit const* caster, SpellInfo const* spell, DamageEffectType type);
++extern bool (*gAmdwowSpellBonusDone)(Unit* caster, Unit* victim, SpellInfo const* spell, uint8 effIndex, bool heal, bool dot, uint32 base,
++                                     uint32 stack, uint32& result);
++
++// SpellEffects.cpp: health leech of item-triggered spells
++extern bool (*gAmdwowHealthLeech)(Unit* caster, Unit* target, SpellInfo const* spell, int32 damage);
++
++// ItemHandler.cpp: per-player item description
++extern std::function<void(WorldSession*, ItemTemplate const*, std::string&)> g_AmdwowItemDescriptionHook;
++
++#endif
+diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
+index 65ae673c..47300d25 100644
+--- a/src/server/game/Entities/Unit/Unit.cpp
++++ b/src/server/game/Entities/Unit/Unit.cpp
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include "Unit.h"
++#include "AmdwowCoreHooks.h"
+ #include "AbstractFollower.h"
+ #include "AreaDefines.h"
+ #include "ArenaSpectator.h"
+@@ -1565,6 +1566,13 @@ SpellCastResult Unit::CastSpell(GameObject* go, uint32 spellId, bool triggered,
+     return CastSpell(targets, spellInfo, nullptr, triggered ? TRIGGERED_FULL_MASK : TRIGGERED_NONE, castItem, triggeredByAura, originalCaster);
+ }
+ 
++int32 (*gAmdwowSpellDamageLast)(Unit* attacker, Unit* victim, SpellInfo const* spell, int32 damage) = nullptr;
++// the direct spell whose absorb / resist step is running on this thread (for the split share above)
++static thread_local SpellInfo const* sAmdwowLateSpell = nullptr;
++thread_local bool gAmdwowLateDryRun = false;
++
++thread_local AmdwowLastHit gAmdwowLastHit;
++
+ void Unit::CalculateSpellDamageTaken(SpellNonMeleeDamage* damageInfo, int32 damage, SpellInfo const* spellInfo, WeaponAttackType attackType, bool crit)
+ {
+     if (damage < 0)
+@@ -1705,11 +1713,22 @@ void Unit::CalculateSpellDamageTaken(SpellNonMeleeDamage* damageInfo, int32 dama
+     if (damageInfo->damage > 0)
+     {
+         DamageInfo dmgInfo(*damageInfo, SPELL_DIRECT_DAMAGE, BASE_ATTACK, 0);
++        SpellInfo const* amdwowOuter = sAmdwowLateSpell;   // AMDWoW: split shares, see gAmdwowSpellDamageLast; restored, not
++        sAmdwowLateSpell = gAmdwowSpellDamageLast ? spellInfo : nullptr;   // cleared: a nested hit (Reflective Shield) runs in here
+         Unit::CalcAbsorbResist(dmgInfo);
++        sAmdwowLateSpell = amdwowOuter;
+         damageInfo->absorb = dmgInfo.GetAbsorb();
+         damageInfo->resist = dmgInfo.GetResist();
+         damageInfo->damage = dmgInfo.GetDamage();
+     }
++
++    if (gAmdwowSpellDamageLast && damageInfo->damage > 0)   // AMDWoW: see gAmdwowSpellDamageLast
++    {
++        int32 late = gAmdwowSpellDamageLast(damageInfo->attacker, damageInfo->target, spellInfo, int32(std::min<uint32>(damageInfo->damage, 0x7FFFFFFF)));
++        damageInfo->damage = uint32(std::max(0, late));
++    }
++
++    gAmdwowLastHit = { GetGUID(), victim->GetGUID(), damageInfo->absorb, damageInfo->resist, damageInfo->blocked, (damageInfo->HitInfo & SPELL_HIT_TYPE_CRIT) != 0 };   // AMDWoW: duel log only
+ }
+ 
+ void Unit::DealSpellDamage(SpellNonMeleeDamage* damageInfo, bool durabilityLoss, Spell const* spell /*= nullptr*/)
+@@ -1849,6 +1868,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+     }
+ 
+     damageInfo->hitOutCome = RollMeleeOutcomeAgainst(damageInfo->target, damageInfo->attackType);
++    if (gAmdwowSwingRolled)   // AMDWoW: duel log only
++        gAmdwowSwingRolled(this, damageInfo->target, damageInfo->attackType, damageInfo->hitOutCome);
+ 
+     // If the victim was a sitting player and we didn't roll a miss, then crit.
+     if (sittingVictim && damageInfo->hitOutCome != MELEE_HIT_MISS)
+@@ -2076,6 +2097,8 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
+         damageInfo->HitInfo |= (tmpHitInfo[0] & HITINFO_PARTIAL_RESIST);
+     }
+ 
++    gAmdwowLastHit = { GetGUID(), victim->GetGUID(), damageInfo->damages[0].absorb + damageInfo->damages[1].absorb,
++        damageInfo->damages[0].resist + damageInfo->damages[1].resist, damageInfo->blocked_amount, damageInfo->hitOutCome == MELEE_HIT_CRIT };   // AMDWoW: duel log only
+ }
+ 
+ void Unit::DealMeleeDamage(CalcDamageInfo* damageInfo, bool durabilityLoss)
+@@ -2346,6 +2369,9 @@ uint32 Unit::CalcArmorReducedDamage(Unit const* attacker, Unit const* victim, co
+     return uint32(std::ceil(std::max(damage * (1.0f - tmpvalue), 0.0f)));
+ }
+ 
++// the effective resistance (after penetration and the level difference) of the last GetEffectiveResistChance call on this thread
++static thread_local float sAmdwowEffectiveResist = 0.0f;
++
+ float Unit::GetEffectiveResistChance(Unit const* owner, SpellSchoolMask schoolMask, Unit const* victim, SpellInfo const* spellInfo /*= nullptr*/, uint8 casterLevel /*= 0*/)
+ {
+     float victimResistance = static_cast<float>(victim->GetResistance(schoolMask));
+@@ -2369,6 +2395,8 @@ float Unit::GetEffectiveResistChance(Unit const* owner, SpellSchoolMask schoolMa
+     if (effectiveCasterLevel && (!spellInfo || !spellInfo->HasAttribute(SPELL_ATTR0_CU_BINARY_SPELL)))
+         victimResistance += std::max(static_cast<float>(victim->GetLevel() - effectiveCasterLevel) * 5.0f, 0.0f);
+ 
++    sAmdwowEffectiveResist = victimResistance;   // AMDWoW: read by CalcAbsorbResist for the fixed resist share
++
+     // Per EJ research, the resistance constant is based on the caster's level. It should be equal
+     // to 400 for a level 80 caster and 506.5 for a level 83 caster (boss).
+     float level = static_cast<float>(effectiveCasterLevel ? effectiveCasterLevel : victim->GetLevel());
+@@ -2428,6 +2456,18 @@ void Unit::CalcAbsorbResist(DamageInfo& dmgInfo, bool Splited, uint8 casterLevel
+ 
+         float damageResisted = float(damage * i / 10);
+ 
++        if (gAmdwowSpellResistFixed && attacker && attacker->GetLevel() && attacker->GetCharmerOrOwnerPlayerOrPlayerItself())
++        {
++            float share = std::min(sAmdwowEffectiveResist / (float(attacker->GetLevel()) * 5.0f) * 0.75f, 0.75f);
++            damageResisted = float(damage) * share;
++            if (gAmdwowSpellResistFixed == 1 && (!spellInfo || !spellInfo->HasAttribute(SPELL_ATTR0_NO_IMMUNITIES)))
++            {
++                float full = float(victim->GetResistance(schoolMask)) / float(std::max<uint8>(victim->GetLevel(), 1));
++                if (roll_chance_f(full * full))
++                    damageResisted = float(damage);
++            }
++        }
++
+         if (damageResisted) // if equal to 0, checking these is pointless
+         {
+             if (attacker)
+@@ -2640,6 +2680,8 @@ void Unit::CalcAbsorbResist(DamageInfo& dmgInfo, bool Splited, uint8 casterLevel
+             splitted_absorb = splittedDmgInfo.GetAbsorb();
+             splitted_resist = splittedDmgInfo.GetResist();
+             splitted = splittedDmgInfo.GetDamage();
++            if (sAmdwowLateSpell && splitted && attacker)   // AMDWoW: the share carries the last-step rate too, see gAmdwowSpellDamageLast
++                splitted = uint32(std::max(0, gAmdwowSpellDamageLast(attacker, caster, sAmdwowLateSpell, int32(std::min<uint32>(splitted, 0x7FFFFFFF)))));
+ 
+             // Add absorb to hitMask if damage was absorbed
+             if (splittedDmgInfo.GetAbsorb())
+@@ -2688,7 +2730,20 @@ void Unit::CalcAbsorbResist(DamageInfo& dmgInfo, bool Splited, uint8 casterLevel
+             uint32 splitDamage = CalculatePct(dmgInfo.GetDamage(), (*itr)->GetAmount());
+             SpellSchoolMask splitSchoolMask  = schoolMask;
+ 
+-            (*itr)->GetBase()->CallScriptEffectSplitHandlers(*itr, aurApp, dmgInfo, splitDamage);
++            // AMDWoW: the split scripts' counters (Hand of Sacrifice's max-health cap, Divine Sacrifice's pool) see the share at the
++            // rate it is dealt at (a side-effect-free query of the last-step call); a handler that changes the amount (none in the
++            // 3.3.5 scripts) changes the real share in proportion. Without the call this is the stock line.
++            uint32 amdwowCount = splitDamage;
++            if (sAmdwowLateSpell && splitDamage && attacker)
++            {
++                gAmdwowLateDryRun = true;
++                amdwowCount = uint32(std::max(0, gAmdwowSpellDamageLast(attacker, caster, sAmdwowLateSpell, int32(std::min<uint32>(splitDamage, 0x7FFFFFFF)))));
++                gAmdwowLateDryRun = false;
++            }
++            uint32 const amdwowCountIn = amdwowCount;
++            (*itr)->GetBase()->CallScriptEffectSplitHandlers(*itr, aurApp, dmgInfo, amdwowCount);
++            if (amdwowCount != amdwowCountIn)
++                splitDamage = amdwowCountIn ? uint32(uint64(splitDamage) * amdwowCount / amdwowCountIn) : amdwowCount;
+ 
+             // absorb must be smaller than the damage itself
+             splitDamage = RoundToInterval(splitDamage, uint32(0), uint32(dmgInfo.GetDamage()));
+@@ -2720,6 +2775,8 @@ void Unit::CalcAbsorbResist(DamageInfo& dmgInfo, bool Splited, uint8 casterLevel
+             splitted_absorb = splittedDmgInfo.GetAbsorb();
+             splitted_resist = splittedDmgInfo.GetResist();
+             splitted = splittedDmgInfo.GetDamage();
++            if (sAmdwowLateSpell && splitted && attacker)   // AMDWoW: the share carries the last-step rate too, see gAmdwowSpellDamageLast
++                splitted = uint32(std::max(0, gAmdwowSpellDamageLast(attacker, caster, sAmdwowLateSpell, int32(std::min<uint32>(splitted, 0x7FFFFFFF)))));
+ 
+             // Add absorb to hitMask if damage was absorbed
+             if (splittedDmgInfo.GetAbsorb())
+@@ -3527,7 +3584,7 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+         dodgeChance = int32(float(dodgeChance) * GetTotalAuraMultiplier(SPELL_AURA_MOD_ENEMY_DODGE));
+         // Reduce dodge chance by attacker expertise rating
+         if (IsPlayer())
+-            dodgeChance -= int32(ToPlayer()->GetExpertiseDodgeOrParryReduction(attType) * 100.0f);
++            dodgeChance -= int32((gAmdwowStrikeExpertise ? gAmdwowStrikeExpertise(ToPlayer(), victim, attType) : ToPlayer()->GetExpertiseDodgeOrParryReduction(attType)) * 100.0f);   // AMDWoW
+         else
+             dodgeChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
+ 
+@@ -3546,7 +3603,7 @@ SpellMissInfo Unit::MeleeSpellHitResult(Unit* victim, SpellInfo const* spellInfo
+         int32 parryChance = int32(victim->GetUnitParryChance() * 100.0f)  - skillDiff * 4;
+         // Reduce parry chance by attacker expertise rating
+         if (IsPlayer())
+-            parryChance -= int32(ToPlayer()->GetExpertiseDodgeOrParryReduction(attType) * 100.0f);
++            parryChance -= int32((gAmdwowStrikeExpertise ? gAmdwowStrikeExpertise(ToPlayer(), victim, attType) : ToPlayer()->GetExpertiseDodgeOrParryReduction(attType)) * 100.0f);   // AMDWoW
+         else
+             parryChance -= GetTotalAuraModifier(SPELL_AURA_MOD_EXPERTISE) * 25;
+ 
+@@ -3590,10 +3647,20 @@ uint32 Unit::GetDefenseSkillValue(Unit const* target) const
+         return GetUnitMeleeSkill(target);
+ }
+ 
++float gAmdwowDodgeCap[MAX_CLASSES] = { 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f, 1000.0f };
++
++float (*gAmdwowDodgeChance)(Player const*) = nullptr;
++float (*gAmdwowParryChance)(Player const*) = nullptr;
++// AMDWoW: what a player's expertise takes off dodge and parry of a melee ability's victim, in percent (setting
++// dmg_pvp_expertise_strike_pct). White swings need no core edit, their roll has a script hook.
++float (*gAmdwowStrikeExpertise)(Player const* attacker, Unit const* victim, WeaponAttackType attType) = nullptr;
++// AMDWoW: the result of a white swing's roll, for the duel log; the script hook comes before the roll.
++void (*gAmdwowSwingRolled)(Unit const* attacker, Unit const* victim, WeaponAttackType attType, uint8 outcome) = nullptr;
++
+ float Unit::GetUnitDodgeChance() const
+ {
+     if (IsPlayer())
+-        return ToPlayer()->GetRealDodge(); //GetFloatValue(PLAYER_DODGE_PERCENTAGE);
++        return std::min(gAmdwowDodgeChance ? gAmdwowDodgeChance(ToPlayer()) : ToPlayer()->GetRealDodge(), gAmdwowDodgeCap[getClass() % MAX_CLASSES]); //GetFloatValue(PLAYER_DODGE_PERCENTAGE);
+     else
+     {
+         if (ToCreature()->IsTotem())
+@@ -3620,7 +3687,7 @@ float Unit::GetUnitParryChance() const
+                 tmpitem = player->GetWeaponForAttack(OFF_ATTACK, true);
+ 
+             if (tmpitem)
+-                chance = player->GetRealParry(); //GetFloatValue(PLAYER_PARRY_PERCENTAGE);
++                chance = gAmdwowParryChance ? gAmdwowParryChance(player) : player->GetRealParry(); //GetFloatValue(PLAYER_PARRY_PERCENTAGE);
+         }
+     }
+     else if (IsCreature())
+@@ -6131,12 +6198,28 @@ int32 Unit::GetTotalAuraModifier(AuraType auraType, std::function<bool(AuraEffec
+     return modifier;
+ }
+ 
++bool gAmdwowStatPctAdditive = false;
++
+ float Unit::GetTotalAuraMultiplier(AuraType auraType, std::function<bool(AuraEffect const*)> const& predicate) const
+ {
+     AuraEffectList const& mTotalAuraList = GetAuraEffectsByType(auraType);
+     if (mTotalAuraList.empty())
+         return 1.0f;
+ 
++    if (gAmdwowStatPctAdditive && (auraType == SPELL_AURA_MOD_TOTAL_STAT_PERCENTAGE || auraType == SPELL_AURA_MOD_ATTACK_POWER_PCT
++        || auraType == SPELL_AURA_MOD_RANGED_ATTACK_POWER_PCT))
++    {
++        std::map<SpellGroup, int32> sameGroup;
++        float sum = 0.0f;
++        for (AuraEffect const* aurEff : mTotalAuraList)
++            if (predicate(aurEff) && !sSpellMgr->AddSameEffectStackRuleSpellGroups(aurEff->GetSpellInfo(), static_cast<uint32>(auraType),
++                aurEff->GetMiscValue(), aurEff->GetAmount(), sameGroup))
++                sum += aurEff->GetAmount();
++        for (auto const& g : sameGroup)
++            sum += g.second;
++        return std::max(0.0f, 1.0f + sum / 100.0f);
++    }
++
+     std::map<SpellGroup, int32> sameEffectSpellGroup;
+     float multiplier = 1.0f;
+ 
+@@ -8308,6 +8391,8 @@ void Unit::EnergizeBySpell(Unit* victim, uint32 spellID, uint32 damage, Powers p
+     SendEnergizeSpellLog(victim, spellID, damage, powerType);
+ }
+ 
++bool (*gAmdwowSpellPctAdditive)(Unit const* caster, SpellInfo const* spell, DamageEffectType type) = nullptr;
++
+ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, DamageEffectType damagetype)
+ {
+     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
+@@ -8336,6 +8421,12 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
+     // Done total percent damage auras
+     float DoneTotalMod = 1.0f;
+ 
++    if (gAmdwowSpellPctAdditive && gAmdwowSpellPctAdditive(this, spellProto, damagetype))   // AMDWoW: see gAmdwowSpellPctAdditive
++        DoneTotalMod *= std::max(0.0f, 1.0f + float(GetTotalAuraModifier(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, [spellProto](AuraEffect const* aurEff)
++        {
++            return aurEff->GetSpellInfo()->EquippedItemClass == -1 && (aurEff->GetMiscValue() & spellProto->GetSchoolMask());
++        })) / 100.0f);
++    else
+     DoneTotalMod *= GetTotalAuraMultiplier(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, [spellProto, this, damagetype](AuraEffect const* aurEff)
+     {
+         // prevent apply mods from weapon specific case to non weapon specific spells (Example: thunder clap and two-handed weapon specialization)
+@@ -8636,6 +8727,11 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
+     return DoneTotalMod;
+ }
+ 
++// AMDWoW: spell bonus hook, set by mod-amdwow (nullptr = stock). When it returns true the module has computed the whole
++// "done" side for this spell effect (spell power share and caster percent mods) and result is returned as it is.
++// See amdwow_damage.cpp, ITEM-TRIGGERED SPELLS.
++bool (*gAmdwowSpellBonusDone)(Unit* caster, Unit* victim, SpellInfo const* spell, uint8 effIndex, bool heal, bool dot, uint32 base, uint32 stack, uint32& result) = nullptr;
++
+ uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint8 effIndex, float TotalMod, uint32 stack)
+ {
+     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
+@@ -8645,6 +8741,10 @@ uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uin
+     if (spellProto->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS))
+         return pdamage;
+ 
++    uint32 amdwowDone = 0;   // AMDWoW: see gAmdwowSpellBonusDone
++    if (gAmdwowSpellBonusDone && gAmdwowSpellBonusDone(this, victim, spellProto, effIndex, false, damagetype == DOT, pdamage, stack, amdwowDone))
++        return amdwowDone;
++
+     // For totems get damage bonus from owner
+     if (IsCreature())
+     {
+@@ -9300,6 +9400,8 @@ float Unit::SpellTakenCritChance(Unit const* caster, SpellInfo const* spellProto
+     return crit_chance;
+ }
+ 
++uint32 gAmdwowPlainCritSpell = 0;
++
+ uint32 Unit::SpellCriticalDamageBonus(Unit const* caster, SpellInfo const* spellProto, uint32 damage, Unit const* victim)
+ {
+     // Calculate critical bonus
+@@ -9317,7 +9419,7 @@ uint32 Unit::SpellCriticalDamageBonus(Unit const* caster, SpellInfo const* spell
+             break;
+     }
+ 
+-    if (caster)
++    if (caster && (!gAmdwowPlainCritSpell || spellProto->Id != gAmdwowPlainCritSpell))   // AMDWoW: see gAmdwowPlainCritSpell
+     {
+         crit_mod += caster->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellProto->GetSchoolMask());
+ 
+@@ -9474,6 +9576,10 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
+     if (spellProto->SpellFamilyName == SPELLFAMILY_POTION)
+         return healamount;
+ 
++    uint32 amdwowDone = 0;   // AMDWoW: see gAmdwowSpellBonusDone
++    if (gAmdwowSpellBonusDone && gAmdwowSpellBonusDone(this, victim, spellProto, effIndex, true, damagetype == DOT, healamount, stack, amdwowDone))
++        return amdwowDone;
++
+     float ApCoeffMod = 1.0f;
+     float DoneTotalMod = TotalMod ? TotalMod : SpellPctHealingModsDone(victim, spellProto, damagetype);
+     int32 DoneTotal = 0;
+@@ -12093,22 +12199,17 @@ Powers Unit::GetPowerTypeByAuraGroup(UnitMods unitMod) const
+     }
+ }
+ 
+ void Unit::SetAttackPowerMods(bool ranged, float pos, float neg)
+ {
+     uint16 const indexMod = ranged ? UNIT_FIELD_RANGED_ATTACK_POWER_MODS : UNIT_FIELD_ATTACK_POWER_MODS;
+-    constexpr float minVal = static_cast<float>(std::numeric_limits<int16>::min());
+-    constexpr float maxVal = static_cast<float>(std::numeric_limits<int16>::max());
+-    SetInt16Value(indexMod, 0, static_cast<int16>(std::clamp(pos, minVal, maxVal)));
+-    SetInt16Value(indexMod, 1, static_cast<int16>(std::clamp(neg, minVal, maxVal)));
++    SetInt32Value(indexMod, static_cast<int32>(pos + neg));
+ }
+ 
+ float Unit::GetTotalAttackPowerValue(WeaponAttackType attType, Unit* victim) const
+ {
+     if (attType == RANGED_ATTACK)
+     {
+-        int32 ap = GetInt32Value(UNIT_FIELD_RANGED_ATTACK_POWER)
+-            + static_cast<int16>(GetUInt16Value(UNIT_FIELD_RANGED_ATTACK_POWER_MODS, 0))
+-            + static_cast<int16>(GetUInt16Value(UNIT_FIELD_RANGED_ATTACK_POWER_MODS, 1));
++        int32 ap = GetInt32Value(UNIT_FIELD_RANGED_ATTACK_POWER) + GetInt32Value(UNIT_FIELD_RANGED_ATTACK_POWER_MODS); // AMDWoW: int32, see SetAttackPowerMods
+         if (victim)
+             ap += victim->GetTotalAuraModifier(SPELL_AURA_RANGED_ATTACK_POWER_ATTACKER_BONUS);
+ 
+@@ -12119,9 +12220,7 @@ float Unit::GetTotalAttackPowerValue(WeaponAttackType attType, Unit* victim) con
+     }
+     else
+     {
+-        int32 ap = GetInt32Value(UNIT_FIELD_ATTACK_POWER)
+-            + static_cast<int16>(GetUInt16Value(UNIT_FIELD_ATTACK_POWER_MODS, 0))
+-            + static_cast<int16>(GetUInt16Value(UNIT_FIELD_ATTACK_POWER_MODS, 1));
++        int32 ap = GetInt32Value(UNIT_FIELD_ATTACK_POWER) + GetInt32Value(UNIT_FIELD_ATTACK_POWER_MODS); // AMDWoW: int32, see SetAttackPowerMods
+         if (victim)
+             ap += victim->GetTotalAuraModifier(SPELL_AURA_MELEE_ATTACK_POWER_ATTACKER_BONUS);
+ 
+@@ -15043,6 +15142,7 @@ void Unit::SendPlaySpellImpact(ObjectGuid guid, uint32 id)
+     SendMessageToSet(&data, true);
+ }
+ 
++
+ void Unit::ApplyResilience(Unit const* victim, float* crit, int32* damage, bool isCrit, CombatRating type)
+ {
+     // player mounted on multi-passenger mount is also classified as vehicle
+@@ -15062,6 +15162,14 @@ void Unit::ApplyResilience(Unit const* victim, float* crit, int32* damage, bool
+     if (!target)
+         return;
+ 
++    // AMDWoW: what resilience takes off a crit (stock: Get*CritDamageReduction = 2.2 x percent, at most 33 %)
++    auto critCut = [&](float resiliencePct, int32 dmg) -> int32
++    {
++        if (target != victim && !gAmdwowPvpCritResiliencePets)
++            return 0;
++        return int32(CalculatePct(uint32(std::max(dmg, 0)), std::min(resiliencePct * gAmdwowPvpCritResilienceFactor, gAmdwowPvpCritResilienceCap)));
++    };
++
+     switch (type)
+     {
+         case CR_CRIT_TAKEN_MELEE:
+@@ -15071,7 +15179,7 @@ void Unit::ApplyResilience(Unit const* victim, float* crit, int32* damage, bool
+             if (damage)
+             {
+                 if (isCrit)
+-                    *damage -= target->GetMeleeCritDamageReduction(*damage);
++                    *damage -= critCut(target->GetMeleeCritChanceReduction(), *damage);
+                 *damage -= target->GetMeleeDamageReduction(*damage);
+             }
+             break;
+@@ -15082,7 +15190,7 @@ void Unit::ApplyResilience(Unit const* victim, float* crit, int32* damage, bool
+             if (damage)
+             {
+                 if (isCrit)
+-                    *damage -= target->GetRangedCritDamageReduction(*damage);
++                    *damage -= critCut(target->GetRangedCritChanceReduction(), *damage);
+                 *damage -= target->GetRangedDamageReduction(*damage);
+             }
+             break;
+@@ -15093,7 +15201,7 @@ void Unit::ApplyResilience(Unit const* victim, float* crit, int32* damage, bool
+             if (damage)
+             {
+                 if (isCrit)
+-                    *damage -= target->GetSpellCritDamageReduction(*damage);
++                    *damage -= critCut(target->GetSpellCritChanceReduction(), *damage);
+                 *damage -= target->GetSpellDamageReduction(*damage);
+             }
+             break;
+@@ -15285,8 +15393,19 @@ float Unit::GetCombatRatingReduction(CombatRating cr) const
+     return 0.0f;
+ }
+ 
++float gAmdwowPvpResilienceCap = 75.0f;
++uint8 gAmdwowSpellResistFixed = 0;
++float gAmdwowPvpCritResilienceCap = 33.0f;
++float gAmdwowPvpCritResilienceFactor = 2.2f;
++bool gAmdwowPvpCritResiliencePets = true;
++
+ uint32 Unit::GetCombatRatingDamageReduction(CombatRating cr, float rate, float cap, uint32 damage) const
+ {
++    // AMDWoW: the 2.0 / 100% player-damage reduction (Get*DamageReduction) has its own cap. The crit-damage reduction of a
++    // crit is no longer computed here (see Unit::ApplyResilience); the remaining 2.2 / 33% callers (mana drain / burn,
++    // Cheat Death) are stock.
++    if (rate == 2.0f && cap > gAmdwowPvpResilienceCap)
++        cap = gAmdwowPvpResilienceCap;
+     float percent = std::min(GetCombatRatingReduction(cr) * rate, cap);
+     return CalculatePct(damage, percent);
+ }
+diff --git a/src/server/game/Globals/ObjectAccessor.cpp b/src/server/game/Globals/ObjectAccessor.cpp
+index 8b15ce73..f6d5a694 100644
+--- a/src/server/game/Globals/ObjectAccessor.cpp
++++ b/src/server/game/Globals/ObjectAccessor.cpp
+@@ -109,19 +109,26 @@ namespace PlayerNameMapHolder
+     typedef std::unordered_map<std::string, Player*> MapType;
+     static MapType PlayerNameMap;
+ 
++    // AMDWoW core change: keys are normalised names, so mixed-case staff names ("BlackZee") are found by Find(), which normalises too
++    std::string Key(std::string name)
++    {
++        normalizePlayerName(name);
++        return name;
++    }
++
+     void Insert(Player* p)
+     {
+-        PlayerNameMap[p->GetName()] = p;
++        PlayerNameMap[Key(p->GetName())] = p;
+     }
+ 
+     void Remove(Player* p)
+     {
+-        PlayerNameMap.erase(p->GetName());
++        PlayerNameMap.erase(Key(p->GetName()));
+     }
+ 
+     void RemoveByName(std::string const& name)
+     {
+-        PlayerNameMap.erase(name);
++        PlayerNameMap.erase(Key(name));
+     }
+ 
+     Player* Find(std::string const& name)
+diff --git a/src/server/game/Handlers/ItemHandler.cpp b/src/server/game/Handlers/ItemHandler.cpp
+index bce729b4..3568372b 100644
+--- a/src/server/game/Handlers/ItemHandler.cpp
++++ b/src/server/game/Handlers/ItemHandler.cpp
+@@ -29,6 +29,7 @@
+ #include "SpellMgr.h"
+ #include "WorldPacket.h"
+ #include "WorldSession.h"
++#include "AmdwowCoreHooks.h"   // AMDWoW: core <-> mod-amdwow interface
+ #include <cmath>
+ 
+ void WorldSession::HandleSplitItemOpcode(WorldPackets::Item::SplitItem& packet)
+@@ -386,6 +387,9 @@ bool ItemTemplate::HasSpellPowerStat() const
+ }
+ 
+ // Only _static_ data send in this packet !!!
++// AMDWoW (mod-amdwow): per-player item description (upgrade recipes colour each requirement red/green by what the player has)
++std::function<void(WorldSession*, ItemTemplate const*, std::string&)> g_AmdwowItemDescriptionHook;
++
+ void WorldSession::HandleItemQuerySingleOpcode(WorldPacket& recvData)
+ {
+     //LOG_DEBUG("network.opcode", "WORLD: CMSG_ITEM_QUERY_SINGLE");
+@@ -393,7 +397,11 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPacket& recvData)
+     recvData >> item;
+ 
+     LOG_DEBUG("network.opcode", "STORAGE: Item Query = {}", item);
++    SendItemQueryResponse(item);
++}
+ 
++void WorldSession::SendItemQueryResponse(uint32 item)
++{
+     ItemTemplate const* pProto = sObjectMgr->GetItemTemplate(item);
+     if (pProto)
+     {
+@@ -409,6 +417,8 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPacket& recvData)
+                 ObjectMgr::GetLocaleString(il->Description, loc_idx, Description);
+             }
+         }
++        if (g_AmdwowItemDescriptionHook)
++            g_AmdwowItemDescriptionHook(this, pProto, Description);
+         // guess size
+         WorldPacket queryData(SMSG_ITEM_QUERY_SINGLE_RESPONSE, 600);
+         queryData << pProto->ItemId;
+@@ -603,7 +613,9 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem& packet)
+     {
+         if (!sScriptMgr->OnPlayerCanSellItem(_player, pItem, creature))
+         {
+-            _player->SendSellError(SELL_ERR_CANT_SELL_ITEM, creature, packet.ItemGuid, 0);
++            // AMDWOW CORE EDIT (mod-amdwow amdwow_scoreplate.cpp): a script that consumed the item (Score plate -> WP) wants no "can't sell" error
++            if (_player->GetItemByGuid(packet.ItemGuid))
++                _player->SendSellError(SELL_ERR_CANT_SELL_ITEM, creature, packet.ItemGuid, 0);
+             return;
+         }
+ 
+diff --git a/src/server/game/Server/WorldSession.h b/src/server/game/Server/WorldSession.h
+index fd778048..37736e54 100644
+--- a/src/server/game/Server/WorldSession.h
++++ b/src/server/game/Server/WorldSession.h
+@@ -986,6 +986,7 @@ public:                                                 // opcodes handlers
+     void HandleDestroyItemOpcode(WorldPackets::Item::DestroyItem& packet);
+     void HandleAutoEquipItemOpcode(WorldPackets::Item::AutoEquipItem& packet);
+     void HandleItemQuerySingleOpcode(WorldPacket& recvPacket);
++    void SendItemQueryResponse(uint32 itemId);   // AMDWoW: also sent unsolicited to refresh a per-player tooltip
+     void HandleSellItemOpcode(WorldPackets::Item::SellItem& packet);
+     void HandleBuyItemInSlotOpcode(WorldPackets::Item::BuyItemInSlot& packet);
+     void HandleBuyItemOpcode(WorldPackets::Item::BuyItem& packet);
+diff --git a/src/server/game/Spells/Auras/SpellAuraEffects.cpp b/src/server/game/Spells/Auras/SpellAuraEffects.cpp
+index b247f32a..da4f456b 100644
+--- a/src/server/game/Spells/Auras/SpellAuraEffects.cpp
++++ b/src/server/game/Spells/Auras/SpellAuraEffects.cpp
+@@ -46,6 +46,7 @@
+ //  there is probably some underlying problem with imports which should properly addressed
+ //  see: https://github.com/azerothcore/azerothcore-wotlk/issues/9766
+ #include "GridNotifiersImpl.h"
++#include "AmdwowCoreHooks.h"   // AMDWoW: core <-> mod-amdwow interface
+ 
+ class Aura;
+ //
+@@ -4958,7 +4959,7 @@ void AuraEffect::HandleAuraModAttackPowerPercent(AuraApplication const* aurApp,
+     Unit* target = aurApp->GetTarget();
+ 
+     //UNIT_FIELD_ATTACK_POWER_MULTIPLIER = multiplier - 1
+-    if (apply)
++    if (apply && !gAmdwowStatPctAdditive)
+         target->ApplyStatPctModifier(UNIT_MOD_ATTACK_POWER, TOTAL_PCT, float(GetAmount()));
+     else
+     {
+@@ -4979,7 +4980,7 @@ void AuraEffect::HandleAuraModRangedAttackPowerPercent(AuraApplication const* au
+         return;
+ 
+     //UNIT_FIELD_RANGED_ATTACK_POWER_MULTIPLIER = multiplier - 1
+-    if (apply)
++    if (apply && !gAmdwowStatPctAdditive)
+         target->ApplyStatPctModifier(UNIT_MOD_ATTACK_POWER_RANGED, TOTAL_PCT, float(GetAmount()));
+     else
+     {
+@@ -6439,6 +6440,8 @@ void AuraEffect::HandlePeriodicDamageAurasTick(Unit* target, Unit* caster) const
+ 
+     uint32 absorb = dmgInfo.GetAbsorb();
+     uint32 resist = dmgInfo.GetResist();
++    if (caster)   // AMDWoW: duel log only, see gAmdwowLastHit in Unit.cpp
++        gAmdwowLastHit = { caster->GetGUID(), target->GetGUID(), absorb, resist, 0, crit };
+     damage = dmgInfo.GetDamage();
+ 
+     LOG_DEBUG("spells.aura.effect", "PeriodicTick: {} attacked {} for {} dmg inflicted by {} abs is {}",
+@@ -6532,6 +6535,8 @@ void AuraEffect::HandlePeriodicHealthLeechAuraTick(Unit* target, Unit* caster) c
+ 
+     uint32 absorb = dmgInfo.GetAbsorb();
+     uint32 resist = dmgInfo.GetResist();
++    if (caster)   // AMDWoW: duel log only, see gAmdwowLastHit in Unit.cpp
++        gAmdwowLastHit = { caster->GetGUID(), target->GetGUID(), absorb, resist, 0, crit };
+     damage = dmgInfo.GetDamage();
+ 
+     // Set trigger flag
+diff --git a/src/server/game/Spells/SpellEffects.cpp b/src/server/game/Spells/SpellEffects.cpp
+index 8f15750a..3194f319 100644
+--- a/src/server/game/Spells/SpellEffects.cpp
++++ b/src/server/game/Spells/SpellEffects.cpp
+@@ -67,6 +67,7 @@
+ //  there is probably some underlying problem with imports which should properly addressed
+ //  see: https://github.com/azerothcore/azerothcore-wotlk/issues/9766
+ #include "GridNotifiersImpl.h"
++#include "AmdwowCoreHooks.h"   // AMDWoW: core <-> mod-amdwow interface
+ 
+ pEffect SpellEffects[TOTAL_SPELL_EFFECTS] =
+ {
+@@ -1661,6 +1662,10 @@ void Spell::EffectHealMechanical(SpellEffIndex effIndex)
+     m_damage -= unitTarget->SpellHealingBonusTaken(m_originalCaster, m_spellInfo, heal, HEAL);
+ }
+ 
++// AMDWoW: health leech hook, set by mod-amdwow (nullptr = stock). When it returns true the module has dealt the damage and
++// the heal itself and the stock handling is skipped. See amdwow_damage.cpp, ITEM-TRIGGERED SPELLS.
++bool (*gAmdwowHealthLeech)(Unit* caster, Unit* target, SpellInfo const* spell, int32 damage) = nullptr;
++
+ void Spell::EffectHealthLeech(SpellEffIndex  effIndex)
+ {
+     Unit* unitCaster = GetUnitCasterForEffectHandlers();
+@@ -1670,6 +1675,9 @@ void Spell::EffectHealthLeech(SpellEffIndex  effIndex)
+     if (!unitTarget || !unitTarget->IsAlive() || damage < 0)
+         return;
+ 
++    if (unitCaster && gAmdwowHealthLeech && gAmdwowHealthLeech(unitCaster, unitTarget, m_spellInfo, damage))   // AMDWoW
++        return;
++
+     if (unitCaster)
+     {
+         damage = unitCaster->SpellDamageBonusDone(unitTarget, m_spellInfo, uint32(damage), SPELL_DIRECT_DAMAGE, effIndex);
+diff --git a/src/server/game/Spells/SpellInfoCorrections.cpp b/src/server/game/Spells/SpellInfoCorrections.cpp
+index a684967a..12e94fa7 100644
+--- a/src/server/game/Spells/SpellInfoCorrections.cpp
++++ b/src/server/game/Spells/SpellInfoCorrections.cpp
+@@ -1197,15 +1197,10 @@ void SpellMgr::LoadSpellInfoCorrections()
+         spellInfo->SpellLevel = 0;
+     });
+ 
+-    ApplySpellFix({
+-        20230,  // Retaliation
+-        871,    // Shield Wall
+-        1719    // Recklessness
+-        }, [](SpellInfo* spellInfo)
+-    {
+-        // Strange shared cooldown
+-        spellInfo->AttributesEx6 |= SPELL_ATTR6_NO_CATEGORY_COOLDOWN_MODS;
+-    });
++    // AMDWoW core change (backport of azerothcore-wotlk PR #28799): the "Strange shared cooldown" correction that
++    // forces SPELL_ATTR6_NO_CATEGORY_COOLDOWN_MODS on Retaliation / Shield Wall / Recklessness (and the category-132 block further down) is removed, so the
++    // shared 12 s category takes the player's cooldown mods (Improved Disciplines, Glyph of Shield Wall, Intensify Rage). ArcEmu 5f9054bc applies SM_FCooldownTime
++    // and SM_PCooldownTime to the category cooldown too (Player::Cooldown_Add, Player.cpp:10812-10826); TrinityCore 3.3.5 has no such correction.
+ 
+     // Vigilance
+     ApplySpellFix({ 50720 }, [](SpellInfo* spellInfo)
+@@ -5322,11 +5317,7 @@ void SpellMgr::LoadSpellInfoCorrections()
+                 break;
+         }
+ 
+-        // Recklessness/Shield Wall/Retaliation
+-        if (spellInfo->CategoryEntry == sSpellCategoryStore.LookupEntry(132) && spellInfo->SpellFamilyName == SPELLFAMILY_WARRIOR)
+-        {
+-            spellInfo->AttributesEx6 |= SPELL_ATTR6_NO_CATEGORY_COOLDOWN_MODS;
+-        }
++        // AMDWoW: the category-132 block (Recklessness/Shield Wall/Retaliation) is removed, see the comment at the first correction
+     }
+ 
+     // Xinef: The Veiled Sea area in outlands (Draenei zone), client blocks casting flying mounts
+diff --git a/src/server/scripts/Northrend/Nexus/EyeOfEternity/boss_malygos.cpp b/src/server/scripts/Northrend/Nexus/EyeOfEternity/boss_malygos.cpp
+index 57139f94..4a1245f6 100644
+--- a/src/server/scripts/Northrend/Nexus/EyeOfEternity/boss_malygos.cpp
++++ b/src/server/scripts/Northrend/Nexus/EyeOfEternity/boss_malygos.cpp
+@@ -1453,7 +1453,9 @@ void AddSC_boss_malygos()
+     RegisterSpellScript(spell_wyrmrest_skytalon_summon_red_dragon_buddy);
+     RegisterSpellScript(spell_wyrmrest_skytalon_ride_red_dragon_buddy_trigger);
+ 
+-    RegisterSpellScript(spell_eoe_ph3_surge_of_power);
++    // AMDWoW: not registered - spell 57407 runs spell_amdwow_surge_of_power (mod-amdwow amdwow_bossspells.cpp), which
++    // keeps this rule for Malygos; a registered script with no spell_script_names row is reported at every start.
++    // RegisterSpellScript(spell_eoe_ph3_surge_of_power);
+     RegisterSpellScript(spell_malygos_surge_of_power_warning_selector_25);
+     RegisterSpellScript(spell_malygos_surge_of_power_25);
+     RegisterSpellScript(spell_malygos_vortex_dummy);
+diff --git a/src/server/scripts/Spells/spell_hunter.cpp b/src/server/scripts/Spells/spell_hunter.cpp
+index efc07304..2f95567c 100644
+--- a/src/server/scripts/Spells/spell_hunter.cpp
++++ b/src/server/scripts/Spells/spell_hunter.cpp
+@@ -220,13 +220,8 @@ class spell_hun_generic_scaling : public AuraScript
+             if (AuraEffect* wildHuntEff = GetUnitOwner()->GetDummyAuraEffect(SPELLFAMILY_PET, 3748, EFFECT_1))
+                 AddPct(modifier, wildHuntEff->GetAmount());
+ 
+-            float ownerAP = owner->GetTotalAttackPowerValue(RANGED_ATTACK);
+-
+-            // Xinef: Hunter vs. Wild
+-            if (AuraEffect* HvWEff = owner->GetAuraEffect(SPELL_AURA_MOD_ATTACK_POWER_OF_STAT_PERCENT, SPELLFAMILY_HUNTER, 3647, EFFECT_0))
+-                ownerAP += CalculatePct(owner->GetStat(STAT_STAMINA), HvWEff->GetAmount());
+-
+-            amount = CalculatePct(std::max<int32>(0, ownerAP), modifier);
++            // AMDWoW: Hunter vs. Wild isn't added here, the ranged attack power already holds it (Player::UpdateAttackPowerAndDamage)
++            amount = CalculatePct(std::max<int32>(0, owner->GetTotalAttackPowerValue(RANGED_ATTACK)), modifier);
+             if (owner->HasAura(SPELL_HUNTER_PET_LEGGINGS_OF_BEAST_MASTERY))
+             {
+                 amount += 70;
+diff --git a/src/server/game/Handlers/BankHandler.cpp b/src/server/game/Handlers/BankHandler.cpp
+--- a/src/server/game/Handlers/BankHandler.cpp
++++ b/src/server/game/Handlers/BankHandler.cpp
+@@ -25,6 +25,11 @@
+ 
+ bool WorldSession::CanUseBank(ObjectGuid bankerGUID) const
+ {
++    // AMDWoW: no bank in a battleground or an arena. A bank opened by the Walkman stone (its "banker" is the player) stays
++    // valid on the server after the window closes, so refusing the stone's row alone would not stop an edited client.
++    if (GetPlayer()->InBattleground() || GetPlayer()->InArena())
++        return false;
++
+     // bankerGUID parameter is optional, set to 0 by default.
+     if (!bankerGUID)
+         bankerGUID = m_currentBankerGUID;
